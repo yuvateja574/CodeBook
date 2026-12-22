@@ -1,0 +1,37 @@
+{
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.2.0",
+    "concurrently": "^10.1.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "vite": "^7.3.8",
+    "wait-on": "^9.5.1"
+  },
+  "dependencies": {
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "name": "codebook",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "electron": "electron .",
+    "desktop": "concurrently -k \"vite --strictPort\" \"wait-on http://localhost:5173 && electron . --dev\"",
+    "desktop:prod": "npm run build && electron .",
+    "package:win": "npm run build && electron-builder --win --config electron-builder.json"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@4.71.1"
+  },
+  "main": "electron/main.cjs",
+  "description": "CodeBook Programming Notebook"
+}

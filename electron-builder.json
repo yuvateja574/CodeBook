@@ -1,0 +1,34 @@
+﻿{
+    "appId": "com.codebook.desktop",
+    "productName": "CodeBook",
+    "directories": {
+        "output": "release"
+    },
+    "files": [
+        "dist/**/*",
+        "electron/main.cjs",
+        "electron/preload.cjs",
+        "electron/ai-bridge.cjs",
+        "electron/backend-manager.cjs",
+        "assets/codebook.ico",
+        "package.json"
+    ],
+    "win": {
+        "target": [
+            {
+                "target": "nsis",
+                "arch": ["x64"]
+            }
+        ],
+        "icon": "assets/codebook.ico"
+    },
+    "nsis": {
+        "oneClick": false,
+        "perMachine": false,
+        "allowToChangeInstallationDirectory": true,
+        "createDesktopShortcut": true,
+        "createStartMenuShortcut": true,
+        "shortcutName": "CodeBook",
+        "artifactName": "CodeBook-Setup-${version}.${ext}"
+    }
+}

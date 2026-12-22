@@ -1,0 +1,22 @@
+
+# Private environment files
+.env
+.env.*
+!.env.example
+
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+
+# Dependencies
+node_modules/
+
+# Build files
+dist/
+release/
+
+# Logs and temporary files
+*.log
+*.backup.*
+*.before-*

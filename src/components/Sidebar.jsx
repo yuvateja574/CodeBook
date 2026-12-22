@@ -1,0 +1,196 @@
+
+import {
+    BookOpen,
+    LayoutDashboard,
+    Library,
+    NotebookPen,
+    Bookmark,
+    GraduationCap,
+    BarChart3,
+    Settings,
+    PanelLeftClose,
+    Bot
+} from "lucide-react";
+
+import { subjects } from "../data/subjects";
+
+const navigationItems = [
+
+    {
+        name: "Dashboard",
+        icon: LayoutDashboard
+    },
+
+    {
+        name: "Library",
+        icon: Library
+    },
+
+    {
+        name: "My Notes",
+        icon: NotebookPen
+    },
+
+    {
+        name: "Bookmarks",
+        icon: Bookmark
+    },
+
+    {
+        name: "Quiz & Practice",
+        icon: GraduationCap
+    },
+
+    {
+        name: "Learning Analytics",
+        icon: BarChart3
+    },
+
+    {
+        name: "AI Assistant",
+        icon: Bot
+    },
+
+    {
+        name: "Settings",
+        icon: Settings
+    }
+
+];
+
+export default function Sidebar({
+    activePage,
+    setActivePage,
+    setSelectedSubject,
+    setSidebarOpen
+}) {
+
+    function handleNavigation(page) {
+
+        if (
+            document.querySelector(".note-editor-overlay")
+        ) return;
+
+        setSelectedSubject(null);
+        setActivePage(page);
+    }
+
+    function handleSubject(subject) {
+
+        if (
+            document.querySelector(".note-editor-overlay")
+        ) return;
+
+        setSelectedSubject(subject);
+        setActivePage("Subject");
+    }
+
+    return (
+
+        <aside className="sidebar">
+
+            {/* Application Branding */}
+
+            <div className="brand">
+
+                <div className="brand-icon">
+                    <BookOpen size={25} />
+                </div>
+
+                <div>
+                    <h2>CodeBook</h2>
+                    <p>Programming Notebook</p>
+                </div>
+
+                <button
+                    className="sidebar-toggle"
+                    title="Close Sidebar"
+                    aria-label="Close Sidebar"
+                    onClick={() => setSidebarOpen(false)}
+                >
+                    <PanelLeftClose size={20} />
+                </button>
+
+            </div>
+
+            {/* Workspace Navigation */}
+
+            <div className="section-label">
+                WORKSPACE
+            </div>
+
+            <nav className="navigation">
+
+                {navigationItems.map(item => {
+
+                    const Icon = item.icon;
+
+                    return (
+
+                        <button
+                            key={item.name}
+                            className={`nav-item ${
+                                activePage === item.name
+                                    ? "active"
+                                    : ""
+                            }`}
+                            onClick={() =>
+                                handleNavigation(item.name)
+                            }
+                        >
+                            <Icon size={20} />
+                            <span>{item.name}</span>
+                        </button>
+
+                    );
+                })}
+
+            </nav>
+
+            {/* Programming Subjects */}
+
+            <div className="section-label">
+                PROGRAMMING SUBJECTS
+            </div>
+
+            <div className="subject-navigation">
+
+                {subjects.map(subject => (
+
+                    <button
+                        key={subject.id}
+                        className="nav-item"
+                        onClick={() => handleSubject(subject)}
+                    >
+
+                        <span
+                            className="subject-dot"
+                            style={{
+                                backgroundColor: subject.color
+                            }}
+                        />
+
+                        <span>{subject.name}</span>
+
+                    </button>
+
+                ))}
+
+            </div>
+
+            {/* Sidebar Footer */}
+
+            <div className="sidebar-footer">
+
+                <BookOpen size={18} />
+
+                <div>
+                    <strong>CodeBook</strong>
+                    <p>Version 1.0.0</p>
+                </div>
+
+            </div>
+
+        </aside>
+    );
+}

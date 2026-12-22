@@ -1,0 +1,35 @@
+﻿.cb-export-wrapper {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cb-export-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    background: #7c3aed;
+    color: #ffffff;
+    border: 1px solid #8b5cf6;
+    border-radius: 9px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.cb-export-button:hover {
+    background: #6d28d9;
+}
+
+.cb-export-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.cb-export-error {
+    color: #f87171;
+    font-size: 12px;
+}
