@@ -1,22 +1,53 @@
 
-# Private environment files
+# Node dependencies
+node_modules/
+
+# Build outputs
+dist/
+release/
+build/
+coverage/
+
+# Python environments
+.venv/
+.venv-aiml/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# API keys and secrets
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 
-# Python environment
-.venv/
-__pycache__/
-*.pyc
-
-# Dependencies
-node_modules/
-
-# Build files
-dist/
-release/
-
-# Logs and temporary files
+# Logs
 *.log
+npm-debug.log*
+
+# Backup files
 *.backup.*
 *.before-*
+*.bak
+
+# Editor settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python packaging
+*.spec
+*.egg-info/
+
+# Performance backups
+performance-backup-*/

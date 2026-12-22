@@ -1,3 +1,4 @@
+
 import {
     BookOpen,
     CheckCircle,
@@ -7,11 +8,32 @@ import {
 
 import { subjects } from "../data/subjects";
 
+function readStoredArray(key) {
+    try {
+        const value = JSON.parse(
+            localStorage.getItem(key) || "[]"
+        );
+
+        return Array.isArray(value) ? value : [];
+    } catch {
+        return [];
+    }
+}
+
 export default function Dashboard({
-    search,
+    search = "",
     openSubject,
     libraryOnly = false
 }) {
+
+    const completedTopics = new Set(
+        readStoredArray("codebook-progress")
+    ).size;
+
+    const savedBookmarks = readStoredArray(
+        "codebook-bookmarks-v1"
+    ).length;
+
     const filteredSubjects = subjects.filter(subject =>
         `${subject.name} ${subject.description}`
             .toLowerCase()
@@ -24,6 +46,7 @@ export default function Dashboard({
             {!libraryOnly && (
                 <>
                     <section className="hero">
+
                         <span className="hero-label">
                             YOUR LEARNING WORKSPACE
                         </span>
@@ -31,13 +54,14 @@ export default function Dashboard({
                         <h1>Welcome to CodeBook</h1>
 
                         <p>
-                            Learn programming, explore examples,
-                            practice coding and master new skills.
+                            Learn programming, explore examples
+                            and master new skills.
                         </p>
 
                         <span className="hero-tag">
-                            Learn. Code. Practice. Master.
+                            Learn. Practice. Master.
                         </span>
+
                     </section>
 
                     <div className="stats-grid">
@@ -50,13 +74,13 @@ export default function Dashboard({
 
                         <div className="stat-card">
                             <CheckCircle color="#4ade80" />
-                            <h2>0</h2>
+                            <h2>{completedTopics}</h2>
                             <p>Completed Topics</p>
                         </div>
 
                         <div className="stat-card">
                             <Bookmark color="#facc15" />
-                            <h2>0</h2>
+                            <h2>{savedBookmarks}</h2>
                             <p>Saved Bookmarks</p>
                         </div>
 
@@ -65,20 +89,26 @@ export default function Dashboard({
             )}
 
             <div className="section-heading">
+
                 <h2>Programming Library</h2>
+
                 <span>
                     {filteredSubjects.length} subjects
                 </span>
+
             </div>
 
             <div className="subjects-grid">
 
                 {filteredSubjects.map(subject => (
+
                     <button
+                        type="button"
                         className="subject-card"
                         key={subject.id}
                         onClick={() => openSubject(subject)}
                     >
+
                         <div
                             className="subject-symbol"
                             style={{
@@ -99,6 +129,7 @@ export default function Dashboard({
                         </div>
 
                     </button>
+
                 ))}
 
             </div>

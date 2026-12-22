@@ -1,4 +1,8 @@
-import { useState } from "react";
+import {
+    useState,
+    useEffect,
+    useMemo
+} from "react";
 
 import {
     ArrowLeft,
@@ -15,10 +19,11 @@ import {
     BookmarkCheck
 } from "lucide-react";
 
-import { getLessons } from "../data/lessons";
+import {
+    loadLessons
+} from "../data/lessons/lazyLoader";
 
 import ExportButton from "../components/export/ExportButton";
-import { exportLessonPDF } from "../services/pdfService";
 
 import ExampleViewer, {
     CodeBlock
@@ -32,18 +37,127 @@ import {
 import "../styles/notebook.css";
 import "../styles/bookmarks.css";
 
+// Optimized notebook loader
+
 export default function Notebook({
     subject,
     onBack,
     initialLessonId = null
 }) {
+    return (
+        <NotebookLoader
+            key={`${subject.id}-${initialLessonId ?? "default"}`}
+            subject={subject}
+            onBack={onBack}
+            initialLessonId={initialLessonId}
+        />
+    );
+}
 
-    const lessons = getLessons(subject.id);
+function NotebookLoader({
+    subject,
+    onBack,
+    initialLessonId
+}) {
+    const [lessons, setLessons] = useState(null);
+    const [error, setError] = useState("");
+    const [attempt, setAttempt] = useState(0);
 
-    // Open selected or bookmarked lesson
+    useEffect(() => {
+        let cancelled = false;
+
+        setLessons(null);
+        setError("");
+
+        loadLessons(subject.id)
+            .then(items => {
+                if (!cancelled) {
+                    setLessons(items);
+                }
+            })
+            .catch(err => {
+                if (!cancelled) {
+                    setError(
+                        err.message || "Unable to load lessons."
+                    );
+                }
+            });
+
+        return () => {
+            cancelled = true;
+        };
+
+    }, [subject.id, attempt]);
+
+    if (error) {
+        return (
+            <div className="page-content">
+                <button
+                    className="back-btn"
+                    onClick={onBack}
+                >
+                    <ArrowLeft size={18} />
+                    Back to Library
+                </button>
+
+                <div className="empty-state" role="alert">
+                    <h2>Unable to load {subject.name}</h2>
+                    <p>{error}</p>
+
+                    <button
+                        className="back-btn"
+                        onClick={() => {
+                            setError("");
+                            setAttempt(value => value + 1);
+                        }}
+                    >
+                        Try Again
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    if (lessons === null) {
+        return (
+            <div className="notebook-loading">
+                <div className="loading-spinner" />
+
+                <h2>Loading {subject.name}</h2>
+
+                <p>Preparing lessons and examples...</p>
+
+                <button
+                    className="back-btn"
+                    onClick={onBack}
+                >
+                    <ArrowLeft size={18} />
+                    Back to Library
+                </button>
+            </div>
+        );
+    }
+
+    return (
+        <NotebookContent
+            subject={subject}
+            lessons={lessons}
+            onBack={onBack}
+            initialLessonId={initialLessonId}
+        />
+    );
+}
+
+// Main notebook content
+
+function NotebookContent({
+    subject,
+    lessons,
+    onBack,
+    initialLessonId
+}) {
     const [activeIndex, setActiveIndex] =
         useState(() => {
-
             const index = lessons.findIndex(
                 item => item.id === initialLessonId
             );
@@ -51,15 +165,13 @@ export default function Notebook({
             return index >= 0 ? index : 0;
         });
 
-    const [search, setSearch] =
-        useState("");
+    const [search, setSearch] = useState("");
 
     // Learning progress
+
     const [completed, setCompleted] =
         useState(() => {
-
             try {
-
                 const saved = JSON.parse(
                     localStorage.getItem(
                         "codebook-progress"
@@ -69,16 +181,13 @@ export default function Notebook({
                 return Array.isArray(saved)
                     ? saved
                     : [];
-
             } catch {
-
                 return [];
-
             }
-
         });
 
     // Bookmark storage
+
     const [initialBookmarks] = useState(() => {
         try {
             return {
@@ -101,24 +210,85 @@ export default function Notebook({
 
     const lesson = lessons[activeIndex];
 
-    // Check current lesson bookmark status
+    // Fast completed lesson lookup
+
+    const completedSet = useMemo(
+        () => new Set(completed),
+        [completed]
+    );
+
+    // Fast bookmark lookup
+
+    const bookmarkedIds = useMemo(() => {
+        return new Set(
+            bookmarks
+                .filter(
+                    item => item.subjectId === subject.id
+                )
+                .map(item => item.lessonId)
+        );
+    }, [bookmarks, subject.id]);
+
     const bookmarked = lesson
-        ? bookmarks.some(
-            item =>
-                item.subjectId === subject.id &&
-                item.lessonId === lesson.id
-        )
+        ? bookmarkedIds.has(lesson.id)
         : false;
 
-    const categories = [
-        ...new Set(
-            lessons.map(item => item.category)
-        )
-    ];
+    // Prepare chapter groups only when lessons change
 
-    const completedCount = lessons.filter(
-        item => completed.includes(item.id)
-    ).length;
+    const chapterGroups = useMemo(() => {
+        const groups = new Map();
+
+        lessons.forEach((item, index) => {
+            const category = item.category;
+
+            if (!groups.has(category)) {
+                groups.set(category, []);
+            }
+
+            groups.get(category).push({
+                item,
+                index,
+                searchTitle: item.title.toLowerCase()
+            });
+        });
+
+        return Array.from(
+            groups,
+            ([category, items]) => ({
+                category,
+                items
+            })
+        );
+    }, [lessons]);
+
+    // Optimized chapter filtering
+
+    const filteredGroups = useMemo(() => {
+        const query = search.toLowerCase();
+
+        if (!query) {
+            return chapterGroups;
+        }
+
+        return chapterGroups
+            .map(group => ({
+                category: group.category,
+                items: group.items.filter(
+                    entry =>
+                        entry.searchTitle.includes(query)
+                )
+            }))
+            .filter(group => group.items.length > 0);
+
+    }, [chapterGroups, search]);
+
+    // Learning statistics
+
+    const completedCount = useMemo(() => {
+        return lessons.filter(
+            item => completedSet.has(item.id)
+        ).length;
+    }, [lessons, completedSet]);
 
     const progress = lessons.length
         ? Math.round(
@@ -126,20 +296,17 @@ export default function Notebook({
         )
         : 0;
 
-    const totalExamples = lessons.reduce(
-        (total, item) => {
-
-            return total + (
-                item.examples?.length || 1
-            );
-
-        },
-        0
-    );
+    const totalExamples = useMemo(() => {
+        return lessons.reduce(
+            (total, item) =>
+                total + (item.examples?.length || 1),
+            0
+        );
+    }, [lessons]);
 
     // Select lesson
-    function selectLesson(index) {
 
+    function selectLesson(index) {
         if (index < 0 || index >= lessons.length) {
             return;
         }
@@ -150,71 +317,63 @@ export default function Notebook({
             top: 0,
             behavior: "smooth"
         });
-
     }
 
     // Add or remove bookmark
-    function handleToggleBookmark() {
 
+    function handleToggleBookmark() {
         if (!lesson) return;
 
         try {
-
             toggleBookmark(subject, lesson);
 
             setBookmarks(getBookmarks());
 
             setBookmarkError("");
-
         } catch (err) {
-
             setBookmarkError(
                 err.message || "Unable to save bookmark."
             );
-
         }
-
     }
 
     // Mark lesson as completed
-    function toggleCompleted() {
 
+    function toggleCompleted() {
         if (!lesson) return;
 
-        const updated = completed.includes(lesson.id)
-
-            ? completed.filter(
-                id => id !== lesson.id
-            )
-
+        const updated = completedSet.has(lesson.id)
+            ? completed.filter(id => id !== lesson.id)
             : [...completed, lesson.id];
 
         try {
-
             localStorage.setItem(
                 "codebook-progress",
                 JSON.stringify(updated)
             );
 
             setCompleted(updated);
-
         } catch {
-
-            alert(
-                "Unable to save progress permanently."
-            );
-
+            alert("Unable to save progress permanently.");
         }
+    }
 
+    // Load PDF generator only when requested
+
+    async function handleExportPDF() {
+        if (!lesson) return;
+
+        const { exportLessonPDF } =
+            await import("../services/pdfService");
+
+        return exportLessonPDF(subject, lesson);
     }
 
     // Subjects without lessons
+
     if (!lesson) {
-
         return (
-
             <div className="page-content">
-
                 <button
                     className="back-btn"
                     onClick={onBack}
@@ -224,7 +383,6 @@ export default function Notebook({
                 </button>
 
                 <div className="empty-state">
-
                     <BookOpen
                         size={55}
                         color={subject.color}
@@ -238,13 +396,9 @@ export default function Notebook({
                         Lessons for this subject
                         will be added soon.
                     </p>
-
                 </div>
-
             </div>
-
         );
-
     }
 
     const hasMultipleExamples =
@@ -252,7 +406,6 @@ export default function Notebook({
         lesson.examples.length > 0;
 
     return (
-
         <div className="notebook-layout">
 
             {/* CHAPTER SIDEBAR */}
@@ -280,9 +433,7 @@ export default function Notebook({
 
                     <h2>{subject.name}</h2>
 
-                    <p>
-                        {lessons.length} lessons
-                    </p>
+                    <p>{lessons.length} lessons</p>
 
                     <p>
                         {totalExamples} example programs
@@ -295,30 +446,22 @@ export default function Notebook({
                 <div className="learning-progress">
 
                     <div className="progress-label">
-
                         <span>Learning Progress</span>
-
                         <strong>{progress}%</strong>
-
                     </div>
 
                     <div className="progress-track">
-
                         <div
                             className="progress-fill"
                             style={{
                                 width: `${progress}%`
                             }}
                         />
-
                     </div>
 
                     <small>
-
-                        {completedCount} of
-                        {" "}{lessons.length}
-                        {" "}lessons completed
-
+                        {completedCount} of{" "}
+                        {lessons.length} lessons completed
                     </small>
 
                 </div>
@@ -332,140 +475,81 @@ export default function Notebook({
                     <input
                         placeholder="Search chapters..."
                         value={search}
-                        onChange={e =>
-                            setSearch(e.target.value)
+                        onChange={event =>
+                            setSearch(event.target.value)
                         }
                     />
 
                 </div>
 
-                {/* CHAPTER GROUPS */}
+                {/* OPTIMIZED CHAPTER GROUPS */}
 
-                {categories.map(category => {
+                {filteredGroups.map(group => (
 
-                    const filtered = lessons.filter(
-                        item =>
+                    <div
+                        className="chapter-group"
+                        key={group.category}
+                    >
 
-                            item.category === category &&
+                        <h4>{group.category}</h4>
 
-                            item.title
-                                .toLowerCase()
-                                .includes(
-                                    search.toLowerCase()
-                                )
-                    );
+                        {group.items.map(({ item, index }) => {
 
-                    if (!filtered.length) {
+                            const isCompleted =
+                                completedSet.has(item.id);
 
-                        return null;
+                            const isSaved =
+                                bookmarkedIds.has(item.id);
 
-                    }
+                            return (
+                                <button
+                                    key={item.id}
+                                    className={
+                                        `chapter-item ${
+                                            activeIndex === index
+                                                ? "selected"
+                                                : ""
+                                        }`
+                                    }
+                                    onClick={() =>
+                                        selectLesson(index)
+                                    }
+                                >
 
-                    return (
+                                    {isCompleted ? (
+                                        <CheckCircle
+                                            size={17}
+                                            color="#4ade80"
+                                        />
+                                    ) : (
+                                        <Circle size={16} />
+                                    )}
 
-                        <div
-                            className="chapter-group"
-                            key={category}
-                        >
+                                    <span>{item.title}</span>
 
-                            <h4>{category}</h4>
+                                    {isSaved && (
+                                        <Bookmark
+                                            size={14}
+                                            color="#a78bfa"
+                                            fill="#a78bfa"
+                                            style={{
+                                                marginLeft: "auto",
+                                                flexShrink: 0
+                                            }}
+                                        />
+                                    )}
 
-                            {filtered.map(item => {
+                                </button>
+                            );
+                        })}
 
-                                const index =
-                                    lessons.findIndex(
-                                        l => l.id === item.id
-                                    );
+                    </div>
+                ))}
 
-                                const isCompleted =
-                                    completed.includes(
-                                        item.id
-                                    );
-
-                                const isSaved =
-                                    bookmarks.some(
-                                        bookmark =>
-                                            bookmark.subjectId ===
-                                                subject.id &&
-                                            bookmark.lessonId ===
-                                                item.id
-                                    );
-
-                                return (
-
-                                    <button
-                                        key={item.id}
-                                        className={
-                                            `chapter-item ${
-                                                activeIndex === index
-                                                    ? "selected"
-                                                    : ""
-                                            }`
-                                        }
-                                        onClick={() =>
-                                            selectLesson(index)
-                                        }
-                                    >
-
-                                        {isCompleted ? (
-
-                                            <CheckCircle
-                                                size={17}
-                                                color="#4ade80"
-                                            />
-
-                                        ) : (
-
-                                            <Circle size={16} />
-
-                                        )}
-
-                                        <span>
-                                            {item.title}
-                                        </span>
-
-                                        {isSaved && (
-
-                                            <Bookmark
-                                                size={14}
-                                                color="#a78bfa"
-                                                fill="#a78bfa"
-                                                style={{
-                                                    marginLeft: "auto",
-                                                    flexShrink: 0
-                                                }}
-                                            />
-
-                                        )}
-
-                                    </button>
-
-                                );
-
-                            })}
-
-                        </div>
-
-                    );
-
-                })}
-
-                {!lessons.some(item =>
-
-                    item.title
-                        .toLowerCase()
-                        .includes(
-                            search.toLowerCase()
-                        )
-
-                ) && (
-
+                {filteredGroups.length === 0 && (
                     <p className="no-chapters">
-
                         No matching chapters.
-
                     </p>
-
                 )}
 
             </aside>
@@ -475,43 +559,42 @@ export default function Notebook({
             <article className="lesson-content">
 
                 <div className="lesson-breadcrumb">
-
                     {subject.name}
                     {" / "}
                     {lesson.category}
-
                 </div>
 
                 <div className="lesson-meta">
 
                     <span className="lesson-level">
-
                         {lesson.level}
-
                     </span>
 
                     <span>
-
                         Lesson {activeIndex + 1}
                         {" "}of {lessons.length}
-
                     </span>
 
                 </div>
 
+                {/* CORRECTED LESSON TITLE */}
+
                 <h1 className="lesson-title">
-
                     {lesson.title}
-                    <h1>{lesson.title}</h1>
-
-<ExportButton
-    label="Download Lesson PDF"
-    onExport={() => exportLessonPDF(subject, lesson)}
-/>
-
                 </h1>
 
-                {/* NEW BOOKMARK BUTTON */}
+                {/* LAZY PDF EXPORT */}
+
+                <div style={{ marginBottom: "20px" }}>
+
+                    <ExportButton
+                        label="Download Lesson PDF"
+                        onExport={handleExportPDF}
+                    />
+
+                </div>
+
+                {/* BOOKMARK BUTTON */}
 
                 <div
                     style={{
@@ -533,13 +616,9 @@ export default function Notebook({
                     >
 
                         {bookmarked ? (
-
                             <BookmarkCheck size={19} />
-
                         ) : (
-
                             <Bookmark size={19} />
-
                         )}
 
                         {bookmarked
@@ -550,7 +629,6 @@ export default function Notebook({
                     </button>
 
                     {bookmarked && (
-
                         <span
                             style={{
                                 color: "#a78bfa",
@@ -559,7 +637,6 @@ export default function Notebook({
                         >
                             Saved to your bookmarks
                         </span>
-
                     )}
 
                 </div>
@@ -578,11 +655,8 @@ export default function Notebook({
                 <section className="lesson-section">
 
                     <h2>
-
                         <BookOpen size={21} />
-
                         Explanation
-
                     </h2>
 
                     <p>{lesson.explanation}</p>
@@ -597,21 +671,19 @@ export default function Notebook({
 
                     <ul className="lesson-points">
 
-                        {lesson.points.map((point, i) => (
-
-                            <li key={i}>
-
-                                {point}
-
-                            </li>
-
-                        ))}
+                        {(lesson.points || []).map(
+                            (point, index) => (
+                                <li key={index}>
+                                    {point}
+                                </li>
+                            )
+                        )}
 
                     </ul>
 
                 </section>
 
-                {/* MULTIPLE EXAMPLE SYSTEM */}
+                {/* MULTIPLE EXAMPLES */}
 
                 {hasMultipleExamples ? (
 
@@ -625,16 +697,13 @@ export default function Notebook({
 
                     <>
 
-                        {/* ORIGINAL LESSON SYNTAX */}
+                        {/* SYNTAX */}
 
                         <section className="lesson-section">
 
                             <h2>
-
                                 <Code2 size={21} />
-
                                 Syntax
-
                             </h2>
 
                             <CodeBlock
@@ -645,16 +714,13 @@ export default function Notebook({
 
                         </section>
 
-                        {/* ORIGINAL EXAMPLE PROGRAM */}
+                        {/* EXAMPLE PROGRAM */}
 
                         <section className="lesson-section">
 
                             <h2>
-
                                 <Code2 size={21} />
-
                                 Example Program
-
                             </h2>
 
                             <CodeBlock
@@ -665,36 +731,28 @@ export default function Notebook({
 
                         </section>
 
-                        {/* ORIGINAL OUTPUT */}
+                        {/* EXPECTED OUTPUT */}
 
                         <section className="lesson-section">
 
                             <h2>
-
                                 <Terminal size={21} />
-
                                 Expected Output
-
                             </h2>
 
                             <div className="output-container">
-
                                 <pre>{lesson.output}</pre>
-
                             </div>
 
                         </section>
 
-                        {/* ORIGINAL PRACTICE */}
+                        {/* PRACTICE */}
 
                         <section className="practice-box">
 
                             <h2>
-
                                 <Lightbulb size={21} />
-
                                 Practice Yourself
-
                             </h2>
 
                             <p>{lesson.practice}</p>
@@ -702,7 +760,6 @@ export default function Notebook({
                         </section>
 
                     </>
-
                 )}
 
                 {/* INTERVIEW QUESTION */}
@@ -712,24 +769,20 @@ export default function Notebook({
                     <section className="interview-box">
 
                         <h3>
-
                             <GraduationCap size={22} />
-
                             Interview Question
-
                         </h3>
 
                         <p>{lesson.interview}</p>
 
                     </section>
-
                 )}
 
                 {/* MARK LESSON COMPLETE */}
 
                 <button
                     className={`complete-btn ${
-                        completed.includes(lesson.id)
+                        completedSet.has(lesson.id)
                             ? "is-completed"
                             : ""
                     }`}
@@ -738,12 +791,9 @@ export default function Notebook({
 
                     <CheckCircle size={20} />
 
-                    {completed.includes(lesson.id)
-
+                    {completedSet.has(lesson.id)
                         ? "Completed"
-
                         : "Mark as Completed"
-
                     }
 
                 </button>
@@ -760,15 +810,13 @@ export default function Notebook({
                     >
 
                         <ArrowLeft size={18} />
-
                         Previous Lesson
 
                     </button>
 
                     <button
                         disabled={
-                            activeIndex ===
-                            lessons.length - 1
+                            activeIndex === lessons.length - 1
                         }
                         onClick={() =>
                             selectLesson(activeIndex + 1)
@@ -776,7 +824,6 @@ export default function Notebook({
                     >
 
                         Next Lesson
-
                         <ArrowRight size={18} />
 
                     </button>
@@ -786,7 +833,5 @@ export default function Notebook({
             </article>
 
         </div>
-
     );
-
 }

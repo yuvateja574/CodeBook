@@ -52,6 +52,31 @@ const navigationItems = [
     },
 
     {
+        name: "AI Tutor",
+        icon: GraduationCap
+    },
+
+    {
+        name: "AI Code Reviewer",
+        icon: Bot
+    },
+
+    {
+        name: "Learning Roadmaps",
+        icon: GraduationCap
+    },
+
+    {
+        name: "Daily Coding Challenges",
+        icon: GraduationCap
+    },
+
+    {
+        name: "AI Smart Notes",
+        icon: NotebookPen
+    },
+
+    {
         name: "Settings",
         icon: Settings
     }
@@ -89,8 +114,6 @@ export default function Sidebar({
 
         <aside className="sidebar">
 
-            {/* Application Branding */}
-
             <div className="brand">
 
                 <div className="brand-icon">
@@ -112,8 +135,6 @@ export default function Sidebar({
                 </button>
 
             </div>
-
-            {/* Workspace Navigation */}
 
             <div className="section-label">
                 WORKSPACE
@@ -141,13 +162,10 @@ export default function Sidebar({
                             <Icon size={20} />
                             <span>{item.name}</span>
                         </button>
-
                     );
                 })}
 
             </nav>
-
-            {/* Programming Subjects */}
 
             <div className="section-label">
                 PROGRAMMING SUBJECTS
@@ -173,12 +191,9 @@ export default function Sidebar({
                         <span>{subject.name}</span>
 
                     </button>
-
                 ))}
 
             </div>
-
-            {/* Sidebar Footer */}
 
             <div className="sidebar-footer">
 

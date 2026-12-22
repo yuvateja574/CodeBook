@@ -1,30 +1,49 @@
-﻿const { sessionToken } = require("./session-token.cjs");
-const { spawn } = require("child_process");
+﻿
+const { sessionToken } = require("./session-token.cjs");
+
+const { spawn, spawnSync } = require("child_process");
+
 const { app } = require("electron");
+
 const path = require("path");
+
 const fs = require("fs");
 
 let backendProcess = null;
 
 function log(message) {
-    const file = path.join(
-        app.getPath("userData"),
-        "backend.log"
-    );
 
-    fs.appendFileSync(
-        file,
-        `[${new Date().toISOString()}] ${message}\n`
-    );
+    try {
+
+        const file = path.join(
+            app.getPath("userData"),
+            "backend.log"
+        );
+
+        fs.mkdirSync(path.dirname(file), {
+            recursive: true
+        });
+
+        fs.appendFileSync(
+            file,
+            `[${new Date().toISOString()}] ${message}\n`
+        );
+
+    } catch {
+
+        console.error("Unable to write backend log.");
+    }
 }
 
 function startBackend() {
 
     if (backendProcess) return;
 
-    const backendPath = path.resolve(
-        __dirname, "../backend"
-    );
+    const backendPath = app.isPackaged
+
+        ? path.join(process.resourcesPath, "backend")
+
+        : path.resolve(__dirname, "../backend");
 
     const pythonPath = path.join(
         backendPath,
@@ -33,48 +52,113 @@ function startBackend() {
         "python.exe"
     );
 
+    const serverPath = path.join(
+        backendPath,
+        "ai_server.py"
+    );
+
     log("Starting CodeBook backend");
 
     if (!fs.existsSync(pythonPath)) {
-        log("Python executable not found");
+
+        log("Python executable not found.");
+
+        console.error("CodeBook Python backend unavailable.");
+
         return;
     }
 
-    backendProcess = spawn(
-        pythonPath,
-        [
-            "-u",
-            "-m", "uvicorn",
-            "main:app",
-            "--host", "127.0.0.1",
-            "--port", "8001"
-        ],
-        {
-            cwd: backendPath,
-            windowsHide: true,
-        env: { ...process.env, CODEBOOK_SESSION_TOKEN: sessionToken },
-            shell: false,
-            stdio: ["ignore", "pipe", "pipe"]
-        }
-    );
+    if (!fs.existsSync(serverPath)) {
 
-    backendProcess.stdout.on("data", data => {
-        log("Backend process output received.");
-    });
+        log("ai_server.py not found.");
 
-    backendProcess.stderr.on("data", data => {
-        log("Backend process output received.");
-    });
+        return;
+    }
 
-    backendProcess.on("error", error => {
-        log("Startup error: " + error.message);
+    try {
+
+        const child = spawn(
+
+            pythonPath,
+
+            [
+                "-u",
+                "-m",
+                "uvicorn",
+                "ai_server:app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "8001"
+            ],
+
+            {
+                cwd: backendPath,
+
+                windowsHide: true,
+
+                shell: false,
+
+                env: {
+
+                    ...process.env,
+
+                    CODEBOOK_SESSION_TOKEN: sessionToken,
+
+                    PYTHONUNBUFFERED: "1",
+
+                    PYTHONUTF8: "1"
+                },
+
+                stdio: ["ignore", "pipe", "pipe"]
+            }
+        );
+
+        backendProcess = child;
+
+        child.stdout.on("data", () => {
+
+            log("Backend process output received.");
+        });
+
+        child.stderr.on("data", () => {
+
+            log("Backend process diagnostic received.");
+        });
+
+        child.on("spawn", () => {
+
+            log("Backend process started.");
+
+            console.log("CodeBook backend starting...");
+        });
+
+        child.on("error", error => {
+
+            log("Backend startup error: " + error.code);
+
+            if (backendProcess === child) {
+
+                backendProcess = null;
+            }
+        });
+
+        child.on("exit", code => {
+
+            log("Backend exited: " + code);
+
+            if (backendProcess === child) {
+
+                backendProcess = null;
+            }
+        });
+
+    } catch {
+
+        log("Unable to launch backend.");
+
         backendProcess = null;
-    });
-
-    backendProcess.on("exit", code => {
-        log("Backend exited: " + code);
-        backendProcess = null;
-    });
+    }
 }
 
 function stopBackend() {
@@ -86,39 +170,56 @@ function stopBackend() {
     backendProcess = null;
 
     if (child.exitCode !== null || !child.pid) {
+
         return;
     }
 
+    log("Stopping CodeBook backend.");
+
     if (process.platform === "win32") {
 
-        const { spawnSync } = require("child_process");
-
         const result = spawnSync(
+
             "taskkill.exe",
-            ["/PID", String(child.pid), "/T", "/F"],
+
+            [
+                "/PID",
+                String(child.pid),
+                "/T",
+                "/F"
+            ],
+
             {
                 windowsHide: true,
+
                 shell: false,
+
                 timeout: 5000
             }
         );
 
         if (result.status === 0) {
+
+            log("Backend stopped successfully.");
+
             console.log("CodeBook backend stopped.");
+
         } else {
-            console.error("Backend shutdown failed.");
+
+            log("Backend shutdown failed.");
+
             child.kill();
         }
 
     } else {
+
         child.kill();
     }
 }
 
 module.exports = {
+
     startBackend,
+
     stopBackend
 };
-
-
-

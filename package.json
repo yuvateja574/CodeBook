@@ -9,6 +9,7 @@
     "wait-on": "^9.5.1"
   },
   "dependencies": {
+    "highlight.js": "^11.13.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.94.0",
@@ -27,7 +28,9 @@
     "electron": "electron .",
     "desktop": "concurrently -k \"vite --strictPort\" \"wait-on http://localhost:5173 && electron . --dev\"",
     "desktop:prod": "npm run build && electron .",
-    "package:win": "npm run build && electron-builder --win --config electron-builder.json"
+    "package:win": "npm run build && electron-builder --win --config electron-builder.json",
+    "start": "node scripts/start-codebook.mjs",
+    "start:fast": "node scripts/start-codebook.mjs --production"
   },
   "overrides": {
     "rollup": "npm:@rollup/wasm-node@4.71.1"

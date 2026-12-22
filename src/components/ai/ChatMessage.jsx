@@ -1,95 +1,104 @@
-﻿import { useState } from "react";
-import { Bot, User, Copy, Check } from "lucide-react";
+﻿
+import { memo } from "react";
+
+import {
+    Bot,
+    User
+} from "lucide-react";
+
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-function CopyButton({ content }) {
-    const [status, setStatus] = useState("Copy");
+import CodeBlock from "./CodeBlock";
 
-    async function copy() {
-        try {
-            await navigator.clipboard.writeText(content);
-            setStatus("Copied");
-        } catch {
-            setStatus("Copy failed");
-        }
-    }
+const markdownPlugins = [remarkGfm];
 
-    return (
-        <button className="ai-copy" onClick={copy}>
-            {status === "Copied"
-                ? <Check size={14} />
-                : <Copy size={14} />}
-            {status}
-        </button>
-    );
-}
+const markdownComponents = {
 
-function CodeBlock({ children }) {
-    const code = String(
-        children?.props?.children ?? ""
-    );
+    pre: CodeBlock,
 
-    const language = (
-        children?.props?.className || ""
-    ).replace("language-", "") || "Code";
+    // Prevent loading external images automatically
+    img: () => null,
 
-    return (
-        <div className="ai-code">
-            <div className="ai-code-header">
-                <span>{language}</span>
-                <CopyButton content={code} />
-            </div>
+    // Preserve existing non-clickable link behavior
+    a: ({ children }) => (
+        <span className="cb-markdown-link">
+            {children}
+        </span>
+    ),
 
-            <pre><code>{code}</code></pre>
+    table: ({ children }) => (
+
+        <div className="cb-table-wrapper">
+
+            <table>
+                {children}
+            </table>
+
         </div>
-    );
-}
+    )
+};
 
-export default function ChatMessage({ message }) {
-    const assistant = message.role === "assistant";
+function ChatMessage({ message }) {
+
+    const assistant =
+        message.role === "assistant";
 
     return (
+
         <div className={`ai-message ${message.role}`}>
 
             <div className="ai-avatar">
+
                 {assistant
                     ? <Bot size={22} />
                     : <User size={22} />}
+
             </div>
 
             <div className="ai-message-body">
 
                 <strong>
-                    {assistant ? "CodeBook AI" : "You"}
+
+                    {assistant
+                        ? "CodeBook AI"
+                        : "You"}
+
                 </strong>
 
                 {assistant ? (
-                    <div className="ai-markdown">
+
+                    <div className="ai-markdown cb-markdown">
+
                         <ReactMarkdown
-                            remarkPlugins={[remarkGfm]}
+
+                            remarkPlugins={markdownPlugins}
+
                             skipHtml
-                            components={{
-                                pre: CodeBlock,
-                                img: () => null,
-                                a: ({ children }) =>
-                                    <span>{children}</span>
-                            }}
+
+                            components={markdownComponents}
+
                         >
+
                             {message.content}
+
                         </ReactMarkdown>
+
                     </div>
+
                 ) : (
+
                     <p className="ai-user-text">
+
                         {message.content}
+
                     </p>
                 )}
 
-                {assistant && (
-                    <CopyButton content={message.content} />
-                )}
-
             </div>
+
         </div>
     );
 }
+
+export default memo(ChatMessage);

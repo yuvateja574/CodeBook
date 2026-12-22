@@ -1,12 +1,28 @@
-﻿const codebookStartupTime = Date.now();
-const { registerAIHandlers } = require("./ai-bridge.cjs");
-const { startBackend, stopBackend } = require("./backend-manager.cjs");
+﻿const startupTime = Date.now();
+
 const { app, BrowserWindow } = require("electron");
 const path = require("path");
 
-let mainWindow;
+const {
+    registerAIHandlers
+} = require("./ai-bridge.cjs");
+
+const {
+    startBackend,
+    stopBackend
+} = require("./backend-manager.cjs");
+
+let mainWindow = null;
 
 const hasLock = app.requestSingleInstanceLock();
+
+function logTime(label) {
+    console.log(
+        `[CodeBook] ${label}:`,
+        Date.now() - startupTime,
+        "ms"
+    );
+}
 
 if (!hasLock) {
     app.quit();
@@ -35,7 +51,10 @@ function createWindow() {
 
         title: "CodeBook",
 
-        icon: path.join(__dirname, "../assets/codebook.ico"),
+        icon: path.join(
+            __dirname,
+            "../assets/codebook.ico"
+        ),
 
         backgroundColor: "#0b0f19",
 
@@ -44,7 +63,12 @@ function createWindow() {
         show: false,
 
         webPreferences: {
-            preload: path.join(__dirname, "preload.cjs"),
+
+            preload: path.join(
+                __dirname,
+                "preload.cjs"
+            ),
+
             nodeIntegration: false,
             contextIsolation: true,
             sandbox: true,
@@ -52,39 +76,58 @@ function createWindow() {
         }
     });
 
-    mainWindow.webContents.setWindowOpenHandler(() => ({
-        action: "deny"
-    }));
+    logTime("Window created");
+
+    mainWindow.webContents.setWindowOpenHandler(
+        () => ({
+            action: "deny"
+        })
+    );
 
     mainWindow.webContents.on(
         "will-navigate",
-        (event) => event.preventDefault()
+        event => event.preventDefault()
+    );
+
+    mainWindow.webContents.once(
+        "dom-ready",
+        () => logTime("DOM ready")
+    );
+
+    mainWindow.webContents.once(
+        "did-finish-load",
+        () => logTime("Page loaded")
     );
 
     mainWindow.once("ready-to-show", () => {
-        console.log(
-            "CodeBook window ready:",
-            Date.now() - codebookStartupTime,
-            "ms"
-        );
 
-        mainWindow.show();
+        if (!mainWindow) return;
+
         mainWindow.maximize();
+        mainWindow.show();
+
+        logTime("Window ready");
     });
 
-    if (process.argv.includes("--dev")) {
+    const loading = process.argv.includes("--dev")
 
-        mainWindow.loadURL(
+        ? mainWindow.loadURL(
             "http://localhost:5173"
+        )
+
+        : mainWindow.loadFile(
+            path.join(
+                __dirname,
+                "../dist/index.html"
+            )
         );
 
-    } else {
-
-        mainWindow.loadFile(
-            path.join(__dirname, "../dist/index.html")
+    loading.catch(error => {
+        console.error(
+            "CodeBook page loading failed:",
+            error.message
         );
-
-    }
+    });
 
     mainWindow.on("closed", () => {
         mainWindow = null;
@@ -92,18 +135,26 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+
     if (!hasLock) return;
+
+    logTime("Electron ready");
+
     registerAIHandlers();
-    startBackend();
+
+    // Start rendering before launching the backend.
 
     createWindow();
+
+    startBackend();
+
+    logTime("Backend launch requested");
 
     app.on("activate", () => {
 
         if (BrowserWindow.getAllWindows().length === 0) {
             createWindow();
         }
-
     });
 });
 
@@ -112,12 +163,6 @@ app.on("window-all-closed", () => {
     if (process.platform !== "darwin") {
         app.quit();
     }
-
 });
 
-
-app.on('before-quit', stopBackend);
-
-
-
-
+app.on("before-quit", stopBackend);

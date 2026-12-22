@@ -1,5 +1,10 @@
-﻿
-import { useState, useEffect, lazy, Suspense } from "react";
+
+import {
+    useState,
+    useEffect,
+    lazy,
+    Suspense
+} from "react";
 
 import Settings from "./pages/Settings";
 import ConnectionStatus from "./components/ConnectionStatus";
@@ -15,35 +20,69 @@ import "./styles/dashboard.css";
 // Lazy-loaded pages
 
 const Notebook = lazy(() => import("./pages/Notebook"));
+
 const MyNotes = lazy(() => import("./pages/MyNotes"));
+
 const Bookmarks = lazy(() => import("./pages/Bookmarks"));
+
 const GlobalSearch = lazy(() => import("./pages/GlobalSearch"));
+
 const Quiz = lazy(() => import("./pages/Quiz"));
+
 const Analytics = lazy(() => import("./pages/Analytics"));
+
 const AIAssistant = lazy(() => import("./pages/AIAssistant"));
 
+const AITutor = lazy(() => import("./pages/AITutor"));
+
+const AISmartNotes = lazy(() => import("./pages/AISmartNotes"));
+
+const DailyChallenges = lazy(() => import("./pages/DailyChallenges"));
+
+const LearningRoadmaps = lazy(() => import("./pages/LearningRoadmaps"));
+
+const AICodeReviewer = lazy(() => import("./pages/AICodeReviewer"));
+
 function PageLoader({ title }) {
+
     return (
+
         <div className="notebook-loading">
+
             <div className="loading-spinner" />
+
             <h2>Loading {title}</h2>
+
             <p>Preparing your workspace...</p>
+
         </div>
     );
 }
 
 export default function App() {
 
-    const [activePage, setActivePage] = useState("Dashboard");
+    const [activePage, setActivePage] =
+        useState("Dashboard");
+
     const [search, setSearch] = useState("");
-    const [sidebarOpen, setSidebarOpen] = useState(true);
 
-    const [selectedSubject, setSelectedSubject] = useState(null);
-    const [selectedLessonId, setSelectedLessonId] = useState(null);
-    const [selectedNoteId, setSelectedNoteId] = useState(null);
+    const [sidebarOpen, setSidebarOpen] =
+        useState(true);
 
-    const [globalQuery, setGlobalQuery] = useState("");
-    const [searchVersion, setSearchVersion] = useState(0);
+    const [selectedSubject, setSelectedSubject] =
+        useState(null);
+
+    const [selectedLessonId, setSelectedLessonId] =
+        useState(null);
+
+    const [selectedNoteId, setSelectedNoteId] =
+        useState(null);
+
+    const [globalQuery, setGlobalQuery] =
+        useState("");
+
+    const [searchVersion, setSearchVersion] =
+        useState(0);
 
     // Global search shortcut
 
@@ -55,6 +94,7 @@ export default function App() {
                 (event.ctrlKey || event.metaKey) &&
                 event.key.toLowerCase() === "k"
             ) {
+
                 event.preventDefault();
 
                 if (
@@ -62,15 +102,26 @@ export default function App() {
                 ) return;
 
                 setGlobalQuery(search);
-                setSearchVersion(version => version + 1);
+
+                setSearchVersion(
+                    version => version + 1
+                );
+
                 setActivePage("Global Search");
             }
         }
 
-        window.addEventListener("keydown", handleShortcut);
+        window.addEventListener(
+            "keydown",
+            handleShortcut
+        );
 
         return () => {
-            window.removeEventListener("keydown", handleShortcut);
+
+            window.removeEventListener(
+                "keydown",
+                handleShortcut
+            );
         };
 
     }, [search]);
@@ -78,17 +129,24 @@ export default function App() {
     // Open programming subject
 
     function openSubject(subject) {
+
         setSelectedLessonId(null);
+
         setSelectedSubject(subject);
+
         setActivePage("Subject");
     }
 
     // Return to library
 
     function backToLibrary() {
+
         setSelectedSubject(null);
+
         setSelectedLessonId(null);
+
         setSearch("");
+
         setActivePage("Library");
     }
 
@@ -101,7 +159,9 @@ export default function App() {
         ) return;
 
         setSelectedLessonId(null);
+
         setSelectedNoteId(null);
+
         setActivePage(page);
     }
 
@@ -114,12 +174,18 @@ export default function App() {
         );
 
         if (!subject) {
-            throw new Error("Subject could not be found.");
+
+            throw new Error(
+                "Subject could not be found."
+            );
         }
 
         setSelectedSubject(subject);
+
         setSelectedLessonId(bookmark.lessonId);
+
         setSearch("");
+
         setActivePage("Subject");
     }
 
@@ -132,11 +198,16 @@ export default function App() {
             const note = getNoteById(result.noteId);
 
             if (!note) {
-                throw new Error("Note could not be found.");
+
+                throw new Error(
+                    "Note could not be found."
+                );
             }
 
             setSelectedNoteId(note.id);
+
             setActivePage("My Notes");
+
             return;
         }
 
@@ -152,7 +223,11 @@ export default function App() {
         ) return;
 
         setGlobalQuery(search);
-        setSearchVersion(version => version + 1);
+
+        setSearchVersion(
+            version => version + 1
+        );
+
         setActivePage("Global Search");
     }
 
@@ -161,6 +236,7 @@ export default function App() {
         <div className="app-layout">
 
             {sidebarOpen && (
+
                 <Sidebar
                     activePage={activePage}
                     setActivePage={navigatePage}
@@ -172,7 +248,9 @@ export default function App() {
             <main className="main-content">
 
                 <div className="cb-connection-container">
+
                     <ConnectionStatus />
+
                 </div>
 
                 <Header
@@ -185,6 +263,7 @@ export default function App() {
                 />
 
                 <div className="global-search-launcher">
+
                     <button
                         type="button"
                         onClick={openGlobalSearch}
@@ -192,11 +271,13 @@ export default function App() {
                         Global Search
                         <kbd>Ctrl + K</kbd>
                     </button>
+
                 </div>
 
                 {/* Dashboard */}
 
                 {activePage === "Dashboard" && (
+
                     <Dashboard
                         search=""
                         openSubject={openSubject}
@@ -206,6 +287,7 @@ export default function App() {
                 {/* Programming Library */}
 
                 {activePage === "Library" && (
+
                     <Dashboard
                         search={search}
                         openSubject={openSubject}
@@ -215,92 +297,198 @@ export default function App() {
 
                 {/* Programming Notebook */}
 
-                {activePage === "Subject" && selectedSubject && (
+                {activePage === "Subject" &&
+                    selectedSubject && (
+
                     <Suspense
-                        fallback={<PageLoader title="Notebook" />}
+                        fallback={
+                            <PageLoader title="Notebook" />
+                        }
                     >
+
                         <Notebook
                             key={`${selectedSubject.id}-${selectedLessonId ?? "default"}`}
                             subject={selectedSubject}
                             initialLessonId={selectedLessonId}
                             onBack={backToLibrary}
                         />
+
                     </Suspense>
                 )}
 
                 {/* Personal Notes */}
 
                 {activePage === "My Notes" && (
+
                     <Suspense
-                        fallback={<PageLoader title="My Notes" />}
+                        fallback={
+                            <PageLoader title="My Notes" />
+                        }
                     >
+
                         <MyNotes
                             key={selectedNoteId ?? "notes"}
                             initialNoteId={selectedNoteId}
                         />
+
                     </Suspense>
                 )}
 
                 {/* Bookmarks */}
 
                 {activePage === "Bookmarks" && (
+
                     <Suspense
-                        fallback={<PageLoader title="Bookmarks" />}
+                        fallback={
+                            <PageLoader title="Bookmarks" />
+                        }
                     >
+
                         <Bookmarks
                             onOpenLesson={openBookmarkedLesson}
                             onOpenLibrary={backToLibrary}
                         />
+
                     </Suspense>
                 )}
 
                 {/* Global Search */}
 
                 {activePage === "Global Search" && (
+
                     <Suspense
-                        fallback={<PageLoader title="Global Search" />}
+                        fallback={
+                            <PageLoader title="Global Search" />
+                        }
                     >
+
                         <GlobalSearch
                             key={searchVersion}
                             initialQuery={globalQuery}
                             onOpenResult={openSearchResult}
                         />
+
                     </Suspense>
                 )}
 
                 {/* Quiz and Practice */}
 
                 {activePage === "Quiz & Practice" && (
+
                     <Suspense
-                        fallback={<PageLoader title="Quiz & Practice" />}
+                        fallback={
+                            <PageLoader title="Quiz & Practice" />
+                        }
                     >
+
                         <Quiz />
+
                     </Suspense>
                 )}
 
                 {/* Learning Analytics */}
 
                 {activePage === "Learning Analytics" && (
+
                     <Suspense
-                        fallback={<PageLoader title="Learning Analytics" />}
+                        fallback={
+                            <PageLoader title="Learning Analytics" />
+                        }
                     >
+
                         <Analytics />
+
                     </Suspense>
                 )}
 
                 {/* AI Assistant */}
 
                 {activePage === "AI Assistant" && (
+
                     <Suspense
-                        fallback={<PageLoader title="AI Assistant" />}
+                        fallback={
+                            <PageLoader title="AI Assistant" />
+                        }
                     >
+
                         <AIAssistant />
+
+                    </Suspense>
+                )}
+
+                {/* NEW: Personalized AI Tutor */}
+
+                {activePage === "AI Tutor" && (
+
+                    <Suspense
+                        fallback={
+                            <PageLoader title="AI Tutor" />
+                        }
+                    >
+
+                        <AITutor />
+
+                    </Suspense>
+                )}
+
+                                {/* AI Code Reviewer */}
+
+                {activePage === "AI Code Reviewer" && (
+
+                    <Suspense
+                        fallback={
+                            <PageLoader title="AI Code Reviewer" />
+                        }
+                    >
+                        <AICodeReviewer />
+                    </Suspense>
+                )}
+
+                                {/* Learning Roadmaps */}
+
+                {activePage === "Learning Roadmaps" && (
+
+                    <Suspense
+                        fallback={
+                            <PageLoader title="Learning Roadmaps" />
+                        }
+                    >
+                        <LearningRoadmaps />
+                    </Suspense>
+                )}
+
+                                {/* Daily Coding Challenges */}
+
+                {activePage === "Daily Coding Challenges" && (
+
+                    <Suspense
+                        fallback={
+                            <PageLoader title="Daily Coding Challenges" />
+                        }
+                    >
+                        <DailyChallenges />
+                    </Suspense>
+                )}
+
+                                {/* AI Smart Notes */}
+
+                {activePage === "AI Smart Notes" && (
+
+                    <Suspense
+                        fallback={
+                            <PageLoader title="AI Smart Notes" />
+                        }
+                    >
+                        <AISmartNotes />
                     </Suspense>
                 )}
 
                 {/* Settings */}
 
-                {activePage === "Settings" && <Settings />}
+                {activePage === "Settings" && (
+
+                    <Settings />
+                )}
 
                 {/* Upcoming Features */}
 
@@ -314,18 +502,26 @@ export default function App() {
                     "Quiz & Practice",
                     "Learning Analytics",
                     "AI Assistant",
+                    "AI Tutor",
+                    "AI Smart Notes",
+                    "Daily Coding Challenges",
+                    "Learning Roadmaps",
+                    "AI Code Reviewer",
                     "Settings"
                 ].includes(activePage) && (
 
                     <div className="page-content">
+
                         <h1>{activePage}</h1>
 
                         <div className="empty-state">
+
                             This feature will be added
                             in upcoming development stages.
-                        </div>
-                    </div>
 
+                        </div>
+
+                    </div>
                 )}
 
             </main>

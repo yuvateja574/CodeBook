@@ -1,16 +1,32 @@
-﻿const { sessionToken } = require("./session-token.cjs");
+
+const { sessionToken } = require("./session-token.cjs");
 const { ipcMain } = require("electron");
 const { pathToFileURL } = require("url");
 const path = require("path");
 
 const API = "http://127.0.0.1:8001";
 
+// Maximum simultaneous AI requests
+const MAX_CONCURRENT_REQUESTS = 2;
+
+// Track streaming and normal requests
+const activeRequests = new Map();
+
+let normalRequests = 0;
+
 const allowedModes = [
-    "chat", "explain", "debug",
-    "generate", "error", "interview", "tutor"
+    "chat",
+    "explain",
+    "debug",
+    "generate",
+    "error",
+    "interview",
+    "tutor"
 ];
 
+// Validate Electron sender
 function validateSender(event) {
+
     const expected = pathToFileURL(
         path.resolve(__dirname, "../dist/index.html")
     ).href;
@@ -24,6 +40,7 @@ function validateSender(event) {
     }
 }
 
+// Validate AI payload
 function validatePayload(payload) {
 
     if (
@@ -48,7 +65,9 @@ function validatePayload(payload) {
             item.content.length <= 20000
         )
     ) {
-        throw new Error("Invalid conversation history.");
+        throw new Error(
+            "Invalid conversation history."
+        );
     }
 
     return {
@@ -69,15 +88,42 @@ function validatePayload(payload) {
     };
 }
 
+// Count active AI requests
+function getActiveCount() {
+
+    return activeRequests.size + normalRequests;
+}
+
+// Check available processing capacity
+function checkCapacity() {
+
+    if (
+        getActiveCount() >= MAX_CONCURRENT_REQUESTS
+    ) {
+        throw new Error(
+            "AI is busy. Please wait for an active request to finish."
+        );
+    }
+}
+
+// Normal HTTP request
 async function request(endpoint, options = {}) {
 
-    const response = await fetch(API + endpoint, {
-        ...options,
-        redirect: "error",
-        signal: AbortSignal.timeout(90000)
-    });
+    const response = await fetch(
+        API + endpoint,
+        {
+            ...options,
+
+            redirect: "error",
+
+            signal:
+                options.signal ||
+                AbortSignal.timeout(90000)
+        }
+    );
 
     if (!response.ok) {
+
         throw new Error(
             "AI backend error: " + response.status
         );
@@ -86,221 +132,404 @@ async function request(endpoint, options = {}) {
     return response.json();
 }
 
-let busy = false;
-
+// Register Electron IPC handlers
 function registerAIHandlers() {
 
-    let active = null;
+    // ==============================
+    // LIVE AI STREAMING
+    // ==============================
 
-    ipcMain.handle("codebook:ai-stream",
+    ipcMain.handle(
+        "codebook:ai-stream",
+
         async (event, id, payload) => {
 
-        validateSender(event);
+            validateSender(event);
 
-        if (typeof id !== "string" || id.length > 100) {
-            throw new Error("Invalid request ID.");
-        }
-
-        if (active || busy) {
-            throw new Error("AI is already processing.");
-        }
-
-        const data = validatePayload(payload);
-        const controller = new AbortController();
-
-        active = {
-            id,
-            owner: event.sender.id,
-            controller
-        };
-
-        busy = true;
-
-        const timer = setTimeout(
-            () => controller.abort(), 120000
-        );
-
-        const cancel = () => controller.abort();
-
-        event.sender.once("destroyed", cancel);
-
-        let reader;
-
-        try {
-
-            const response = await fetch(
-                API + "/chat/stream",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    "X-CodeBook-Token": sessionToken
-                    },
-                    body: JSON.stringify(data),
-                    signal: controller.signal,
-                    redirect: "error"
-                }
-            );
-
-            if (!response.ok || !response.body) {
-                throw new Error("AI backend unavailable. HTTP status: " + response.status);
-            }
-
-            reader = response.body.getReader();
-
-            const decoder = new TextDecoder();
-
-            let buffer = "";
-            let answer = "";
-            let finished = false;
-            let responseTime = 0;
-
-            function processLine(line) {
-
-                if (!line.trim()) return;
-
-                const item = JSON.parse(line);
-
-                if (item.type === "chunk") {
-
-                    answer += item.content;
-
-                    if (answer.length > 200000) {
-                        throw new Error("Response too large.");
-                    }
-
-                    if (!event.sender.isDestroyed()) {
-                        event.sender.send(
-                            "codebook:ai-chunk",
-                            { id, content: answer }
-                        );
-                    }
-
-                } else if (item.type === "done") {
-
-                    finished = true;
-                    responseTime = item.response_time;
-
-                } else if (item.type === "error") {
-
-                    throw new Error("AI response failed.");
-                }
-            }
-
-            while (true) {
-
-                const { done, value } = await reader.read();
-
-                if (done) break;
-
-                buffer += decoder.decode(value, {
-                    stream: true
-                });
-
-                if (buffer.length > 500000) {
-                    throw new Error("Invalid stream.");
-                }
-
-                const lines = buffer.split("\n");
-                buffer = lines.pop();
-
-                for (const line of lines) {
-                    processLine(line);
-                }
-            }
-
-            buffer += decoder.decode();
-
-            if (buffer.trim()) {
-                processLine(buffer);
-            }
-
-            if (!finished || !answer.trim()) {
-                throw new Error("Incomplete AI response.");
-            }
-
-            return {
-                success: true,
-                response: answer,
-                response_time: responseTime
-            };
-
-        } finally {
-
-            clearTimeout(timer);
-
-            if (reader) {
-                try {
-                    await reader.cancel();
-                } catch {}
-
-                reader.releaseLock();
-            }
-
-            if (!event.sender.isDestroyed()) {
-                event.sender.removeListener(
-                    "destroyed", cancel
+            if (
+                typeof id !== "string" ||
+                !id.trim() ||
+                id.length > 100
+            ) {
+                throw new Error(
+                    "Invalid request ID."
                 );
             }
 
-            active = null;
-            busy = false;
-        }
-    });
+            const data = validatePayload(payload);
 
-    ipcMain.handle("codebook:ai-stop", (event, id) => {
+            const sender = event.sender;
 
-        validateSender(event);
+            const owner = sender.id;
 
-        if (
-            active &&
-            active.id === id &&
-            active.owner === event.sender.id
-        ) {
-            active.controller.abort();
-            return true;
-        }
+            const key = `${owner}:${id}`;
 
-        return false;
-    });
+            if (activeRequests.has(key)) {
 
+                throw new Error(
+                    "Duplicate AI request ID."
+                );
+            }
 
-    ipcMain.handle("codebook:ai-health", async event => {
-        validateSender(event);
+            checkCapacity();
 
-        return request("/health");
-    });
+            const controller =
+                new AbortController();
 
-    ipcMain.handle("codebook:ai-chat", async (event, payload) => {
-
-        validateSender(event);
-
-        const data = validatePayload(payload);
-
-        if (busy) {
-            throw new Error("AI is already processing a request.");
-        }
-
-        busy = true;
-
-        try {
-            return await request("/chat", {
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CodeBook-Token": sessionToken
-                },
-
-                body: JSON.stringify(data)
+            activeRequests.set(key, {
+                id,
+                owner,
+                controller
             });
-        } finally {
-            busy = false;
+
+            console.log(
+                `[CodeBook AI] Active requests: ` +
+                `${getActiveCount()}/${MAX_CONCURRENT_REQUESTS}`
+            );
+
+            const timer = setTimeout(
+                () => controller.abort(),
+                120000
+            );
+
+            const cancel = () =>
+                controller.abort();
+
+            sender.once("destroyed", cancel);
+
+            let reader;
+
+            try {
+
+                const response = await fetch(
+                    API + "/chat/stream",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/json",
+
+                            "X-CodeBook-Token":
+                                sessionToken
+                        },
+
+                        body: JSON.stringify(data),
+
+                        signal: controller.signal,
+
+                        redirect: "error"
+                    }
+                );
+
+                if (
+                    !response.ok ||
+                    !response.body
+                ) {
+                    throw new Error(
+                        "AI backend unavailable. HTTP status: " +
+                        response.status
+                    );
+                }
+
+                reader = response.body.getReader();
+
+                const decoder = new TextDecoder();
+
+                let buffer = "";
+                let answer = "";
+                let finished = false;
+                let responseTime = 0;
+
+                function processLine(line) {
+
+                    if (!line.trim()) return;
+
+                    const item = JSON.parse(line);
+
+                    if (item.type === "chunk") {
+
+                        if (
+                            typeof item.content !== "string"
+                        ) {
+                            throw new Error(
+                                "Invalid AI response chunk."
+                            );
+                        }
+
+                        answer += item.content;
+
+                        if (answer.length > 200000) {
+
+                            throw new Error(
+                                "Response too large."
+                            );
+                        }
+
+                        if (
+                            !sender.isDestroyed() &&
+                            !controller.signal.aborted
+                        ) {
+
+                            sender.send(
+                                "codebook:ai-chunk",
+                                {
+                                    id,
+                                    content: answer
+                                }
+                            );
+                        }
+
+                    } else if (
+                        item.type === "done"
+                    ) {
+
+                        finished = true;
+
+                        responseTime =
+                            item.response_time;
+
+                    } else if (
+                        item.type === "error"
+                    ) {
+
+                        throw new Error(
+    typeof item.message === "string"
+        ? item.message.slice(0, 250)
+        : "AI response failed."
+);
+                    }
+                }
+
+                // Read streaming response
+                while (true) {
+
+                    controller.signal.throwIfAborted();
+
+                    const {
+                        done,
+                        value
+                    } = await reader.read();
+
+                    if (done) break;
+
+                    buffer += decoder.decode(
+                        value,
+                        { stream: true }
+                    );
+
+                    if (buffer.length > 500000) {
+
+                        throw new Error(
+                            "Invalid stream."
+                        );
+                    }
+
+                    const lines =
+                        buffer.split("\n");
+
+                    buffer = lines.pop();
+
+                    for (const line of lines) {
+
+                        processLine(line);
+                    }
+                }
+
+                buffer += decoder.decode();
+
+                if (buffer.trim()) {
+
+                    processLine(buffer);
+                }
+
+                controller.signal.throwIfAborted();
+
+                if (
+                    !finished ||
+                    !answer.trim()
+                ) {
+
+                    throw new Error(
+                        "Incomplete AI response."
+                    );
+                }
+
+                return {
+                    success: true,
+
+                    response: answer,
+
+                    response_time: responseTime
+                };
+
+            } finally {
+
+                clearTimeout(timer);
+
+                controller.abort();
+
+                if (reader) {
+
+                    try {
+
+                        await reader.cancel();
+
+                    } catch {}
+
+                    try {
+
+                        reader.releaseLock();
+
+                    } catch {}
+                }
+
+                if (!sender.isDestroyed()) {
+
+                    sender.removeListener(
+                        "destroyed",
+                        cancel
+                    );
+                }
+
+                // Remove only this request
+                activeRequests.delete(key);
+
+                console.log(
+                    `[CodeBook AI] Active requests: ` +
+                    `${getActiveCount()}/${MAX_CONCURRENT_REQUESTS}`
+                );
+            }
         }
-    });
+    );
+
+    // ==============================
+    // STOP INDIVIDUAL AI REQUEST
+    // ==============================
+
+    ipcMain.handle(
+        "codebook:ai-stop",
+
+        (event, id) => {
+
+            validateSender(event);
+
+            if (
+                typeof id !== "string" ||
+                id.length > 100
+            ) {
+                return false;
+            }
+
+            const key =
+                `${event.sender.id}:${id}`;
+
+            const active =
+                activeRequests.get(key);
+
+            if (
+                active &&
+                active.owner === event.sender.id
+            ) {
+
+                active.controller.abort();
+
+                return true;
+            }
+
+            return false;
+        }
+    );
+
+    // ==============================
+    // BACKEND HEALTH CHECK
+    // ==============================
+
+    ipcMain.handle(
+        "codebook:ai-health",
+
+        async event => {
+
+            validateSender(event);
+
+            return request("/health");
+        }
+    );
+
+    // ==============================
+    // NORMAL AI CHAT
+    // ==============================
+
+    ipcMain.handle(
+        "codebook:ai-chat",
+
+        async (event, payload) => {
+
+            validateSender(event);
+
+            const data =
+                validatePayload(payload);
+
+            checkCapacity();
+
+            const controller =
+                new AbortController();
+
+            const sender = event.sender;
+
+            const cancel = () =>
+                controller.abort();
+
+            normalRequests++;
+
+            const timer = setTimeout(
+                cancel,
+                90000
+            );
+
+            sender.once("destroyed", cancel);
+
+            try {
+
+                return await request(
+                    "/chat",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/json",
+
+                            "X-CodeBook-Token":
+                                sessionToken
+                        },
+
+                        body: JSON.stringify(data),
+
+                        signal: controller.signal
+                    }
+                );
+
+            } finally {
+
+                clearTimeout(timer);
+
+                controller.abort();
+
+                if (!sender.isDestroyed()) {
+
+                    sender.removeListener(
+                        "destroyed",
+                        cancel
+                    );
+                }
+
+                normalRequests--;
+            }
+        }
+    );
 }
 
-module.exports = { registerAIHandlers };
-
-
-
+module.exports = {
+    registerAIHandlers
+};

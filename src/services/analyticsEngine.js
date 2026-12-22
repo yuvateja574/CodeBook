@@ -1,5 +1,5 @@
 import { subjects } from "../data/subjects";
-import { getLessons } from "../data/lessons";
+import { getLessonMetadata } from "../data/lessons/metadata.js";
 import { getNotes } from "./notesStorage";
 import { getBookmarks } from "./bookmarkStorage";
 import { getQuizHistory } from "./quizStorage";
@@ -24,7 +24,7 @@ export function getSubjectProgress() {
 
     return subjects.map(subject => {
 
-        const lessons = getLessons(subject.id);
+        const lessons = getLessonMetadata(subject.id);
 
         const completedCount = lessons.filter(
             lesson => completed.has(lesson.id)

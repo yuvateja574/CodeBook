@@ -1,4 +1,5 @@
-﻿{
+﻿
+{
     "appId": "com.codebook.desktop",
     "productName": "CodeBook",
     "directories": {
@@ -6,10 +7,7 @@
     },
     "files": [
         "dist/**/*",
-        "electron/main.cjs",
-        "electron/preload.cjs",
-        "electron/ai-bridge.cjs",
-        "electron/backend-manager.cjs",
+        "electron/**/*.cjs",
         "assets/codebook.ico",
         "package.json"
     ],
