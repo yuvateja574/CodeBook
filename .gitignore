@@ -51,3 +51,12 @@ desktop.ini
 
 # Performance backups
 performance-backup-*/
+
+# Local database files
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+performance-backup-*/

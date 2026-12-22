@@ -272,3 +272,13 @@ def chat_stream(request: ChatRequest):
             "X-Content-Type-Options": "nosniff"
         }
     )
+
+
+# CodeBook Database Integration
+
+from database_schema import initialize_database
+from database_routes import router as database_router
+
+initialize_database()
+
+app.include_router(database_router)

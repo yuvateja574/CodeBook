@@ -1,6 +1,7 @@
 
 import {
     BookOpen,
+    User,
     LayoutDashboard,
     Library,
     NotebookPen,
@@ -74,6 +75,11 @@ const navigationItems = [
     {
         name: "AI Smart Notes",
         icon: NotebookPen
+    },
+
+    {
+        name: "My Profile",
+        icon: User
     },
 
     {

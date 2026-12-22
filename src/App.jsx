@@ -19,6 +19,8 @@ import "./styles/dashboard.css";
 
 // Lazy-loaded pages
 
+const Profile = lazy(() => import("./pages/Profile"));
+
 const Notebook = lazy(() => import("./pages/Notebook"));
 
 const MyNotes = lazy(() => import("./pages/MyNotes"));
@@ -483,6 +485,18 @@ export default function App() {
                     </Suspense>
                 )}
 
+                {/* My Profile */}
+
+                {activePage === "My Profile" && (
+                    <Suspense
+                        fallback={
+                            <PageLoader title="My Profile" />
+                        }
+                    >
+                        <Profile />
+                    </Suspense>
+                )}
+
                 {/* Settings */}
 
                 {activePage === "Settings" && (
@@ -507,6 +521,7 @@ export default function App() {
                     "Daily Coding Challenges",
                     "Learning Roadmaps",
                     "AI Code Reviewer",
+                    "My Profile",
                     "Settings"
                 ].includes(activePage) && (
 
