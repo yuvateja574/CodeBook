@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: codebook-ai
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn cloud_server:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+
+      - key: CODEBOOK_CLOUD_TOKEN
+        generateValue: true
