@@ -357,3 +357,78 @@ def chat_stream(
             "X-Content-Type-Options": "nosniff"
         }
     )
+    # ==========================================
+# DATABASE VERIFICATION
+# ==========================================
+
+from user_limits import get_database_connection
+
+
+@app.get("/health/database")
+def database_health(user=Depends(require_user)):
+
+    connection = None
+
+    try:
+        limiter.check()
+    except HTTPException:
+        raise
+
+    try:
+        connection = get_database_connection()
+        cursor = connection.cursor()
+
+        cursor.execute(
+            "SET LOCAL statement_timeout = 5000"
+        )
+
+        cursor.execute("SELECT 1")
+
+        connected = cursor.fetchone()[0] == 1
+
+        cursor.execute("""
+            SELECT has_function_privilege(
+                current_user,
+                'codebook_private.consume_ai_quota(uuid)',
+                'EXECUTE'
+            )
+        """)
+
+        quota_permission = bool(cursor.fetchone()[0])
+
+        connection.rollback()
+
+        return JSONResponse(
+            status_code=200 if connected and quota_permission else 503,
+            content={
+                "success": connected and quota_permission,
+                "database_connected": connected,
+                "quota_permission": quota_permission
+            },
+            headers={"Cache-Control": "no-store"}
+        )
+
+    except Exception as error:
+
+        logging.getLogger("codebook.database").warning(
+            "Database verification failed: %s",
+            type(error).__name__
+        )
+
+        return JSONResponse(
+            status_code=503,
+            content={
+                "success": False,
+                "database_connected": False,
+                "detail": "Database verification failed."
+            },
+            headers={"Cache-Control": "no-store"}
+        )
+
+    finally:
+
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:
+                pass
