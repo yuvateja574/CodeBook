@@ -5,8 +5,10 @@ import logging
 
 from threading import BoundedSemaphore
 from typing import Literal
-
 from fastapi import FastAPI, Depends, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+
 from fastapi.responses import (
     JSONResponse,
     StreamingResponse
@@ -44,6 +46,21 @@ app = FastAPI(
 
 app.add_middleware(CloudSecurityMiddleware)
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://code-book-phi.vercel.app",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type"
+    ],
+    max_age=600
+)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 AI_ENABLED = (
