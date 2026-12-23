@@ -1,6 +1,23 @@
-﻿const API = "/api/codebook";
+const WEB_BETA =
+    import.meta.env.VITE_CODEBOOK_WEB_BETA === "true";
+
+export function isAIAvailable() {
+    return Boolean(window.codebookDesktop?.isDesktop)
+        || !WEB_BETA;
+}
+
+const API = "/api/codebook";
 
 export async function checkAIHealth() {
+
+    if (!isAIAvailable()) {
+        return {
+            status: "offline",
+            api_configured: false,
+            message: "AI features are coming soon to CodeBook Web."
+        };
+    }
+
 
     // Desktop mode
     if (window.codebookDesktop?.isDesktop) {
@@ -35,6 +52,12 @@ export async function streamAI({
         subject,
         history
     };
+
+    if (!isAIAvailable()) {
+        throw new Error(
+            "AI features are coming soon to CodeBook Web. Please use the desktop application."
+        );
+    }
 
     signal?.throwIfAborted();
 

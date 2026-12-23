@@ -249,6 +249,28 @@ export default function App() {
 
             <main className="main-content">
 
+    {import.meta.env.VITE_CODEBOOK_WEB_BETA === "true" &&
+        !window.codebookDesktop?.isDesktop && (
+
+        <div
+            className="codebook-web-beta-banner"
+            style={{
+                padding: "12px 18px",
+                background: "#312e81",
+                color: "#ffffff",
+                fontSize: "14px",
+                lineHeight: 1.6
+            }}
+        >
+            CodeBook Web v1.0 Beta —
+            Programming lessons and practice are available.
+            Online AI features are coming soon.
+            Your learning data is stored in this browser.
+        </div>
+
+    )}
+
+
                 <div className="cb-connection-container">
 
                     <ConnectionStatus />

@@ -30,7 +30,9 @@
     "desktop:prod": "npm run build && electron .",
     "package:win": "npm run build && electron-builder --win --config electron-builder.json",
     "start": "node scripts/start-codebook.mjs",
-    "start:fast": "node scripts/start-codebook.mjs --production"
+    "start:fast": "node scripts/start-codebook.mjs --production",
+    "build:web": "vite build --mode web --outDir dist-web",
+    "preview:web": "vite preview --mode web --outDir dist-web"
   },
   "overrides": {
     "rollup": "npm:@rollup/wasm-node@4.71.1"

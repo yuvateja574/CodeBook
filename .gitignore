@@ -60,3 +60,6 @@ performance-backup-*/
 *.sqlite3
 
 performance-backup-*/
+
+dist-web/
+!/.env.web
