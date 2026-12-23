@@ -1,4 +1,7 @@
+
 import os
+import logging
+
 from pathlib import Path
 from uuid import UUID
 
@@ -12,13 +15,15 @@ load_dotenv(
     Path(__file__).resolve().parent / ".env"
 )
 
+logger = logging.getLogger("uvicorn.error")
+
 SUPABASE_URL = os.getenv(
     "SUPABASE_URL", ""
-).rstrip("/")
+).strip().rstrip("/")
 
 SUPABASE_KEY = os.getenv(
     "SUPABASE_PUBLISHABLE_KEY", ""
-)
+).strip()
 
 
 async def require_user(
@@ -26,6 +31,10 @@ async def require_user(
 ):
 
     if not SUPABASE_URL or not SUPABASE_KEY:
+
+        logger.error(
+            "Supabase authentication configuration missing."
+        )
 
         raise HTTPException(
             status_code=503,
@@ -48,8 +57,13 @@ async def require_user(
 
     try:
 
+        timeout = httpx.Timeout(
+            20.0,
+            connect=10.0
+        )
+
         async with httpx.AsyncClient(
-            timeout=5.0,
+            timeout=timeout,
             follow_redirects=False
         ) as client:
 
@@ -61,7 +75,29 @@ async def require_user(
                 }
             )
 
-    except httpx.RequestError:
+        logger.info(
+            "Supabase authentication HTTP status: %s",
+            response.status_code
+        )
+
+    except httpx.TimeoutException as error:
+
+        logger.warning(
+            "Supabase authentication timeout: %s",
+            type(error).__name__
+        )
+
+        raise HTTPException(
+            status_code=503,
+            detail="Authentication service timed out."
+        )
+
+    except httpx.RequestError as error:
+
+        logger.error(
+            "Supabase connection failure: %s",
+            type(error).__name__
+        )
 
         raise HTTPException(
             status_code=503,
@@ -77,6 +113,11 @@ async def require_user(
 
     if response.status_code != 200:
 
+        logger.warning(
+            "Supabase verification failed: HTTP %s",
+            response.status_code
+        )
+
         raise HTTPException(
             status_code=503,
             detail="Unable to verify authentication."
@@ -90,6 +131,10 @@ async def require_user(
 
     except (ValueError, KeyError, TypeError):
 
+        logger.error(
+            "Invalid Supabase authentication response."
+        )
+
         raise HTTPException(
             status_code=503,
             detail="Invalid authentication response."
@@ -101,6 +146,10 @@ async def require_user(
             status_code=403,
             detail="Email verification required."
         )
+
+    logger.info(
+        "Supabase authentication successful."
+    )
 
     return {
         "id": user_id
