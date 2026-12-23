@@ -1,11 +1,12 @@
+import os
 import json
 import time
 import logging
 
+from threading import BoundedSemaphore
 from typing import Literal
 
 from fastapi import FastAPI, Depends, HTTPException
-
 from fastapi.responses import (
     JSONResponse,
     StreamingResponse
@@ -13,9 +14,11 @@ from fastapi.responses import (
 
 from pydantic import BaseModel, Field
 
-from cloud_auth import require_cloud_token
 from cloud_limits import limiter
 from cloud_security import CloudSecurityMiddleware
+
+from user_auth import require_user
+from user_limits import consume_user_quota
 
 from ai_brain import (
     ask_ai,
@@ -33,13 +36,22 @@ from ai_brain import (
 
 app = FastAPI(
     title="CodeBook Cloud API",
-    version="1.1.0",
+    version="1.2.0",
     docs_url=None,
     redoc_url=None,
     openapi_url=None
 )
 
+app.add_middleware(CloudSecurityMiddleware)
+
 logging.getLogger("httpx").setLevel(logging.WARNING)
+
+AI_ENABLED = (
+    os.getenv("CODEBOOK_CLOUD_AI_ENABLED", "false")
+    .lower() == "true"
+)
+
+AI_SLOTS = BoundedSemaphore(2)
 
 
 # ==========================================
@@ -85,6 +97,31 @@ class ChatRequest(BaseModel):
 
 
 # ==========================================
+# AI ACCESS CONTROL
+# ==========================================
+
+def prepare_ai_request(user):
+
+    if not AI_ENABLED:
+
+        raise HTTPException(
+            status_code=503,
+            detail="Cloud AI is currently disabled."
+        )
+
+    if not API_KEY:
+
+        raise HTTPException(
+            status_code=503,
+            detail="AI service is not configured."
+        )
+
+    limiter.check()
+
+    consume_user_quota(user["id"])
+
+
+# ==========================================
 # HOME ENDPOINT
 # ==========================================
 
@@ -93,7 +130,7 @@ def home():
 
     return {
         "application": "CodeBook Cloud API",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "status": "running"
     }
 
@@ -107,8 +144,27 @@ def health():
 
     return {
         "status": "online",
-        "version": "1.1.0",
-        "streaming": True
+        "version": "1.2.0",
+        "streaming": True,
+        "authentication_required": True,
+        "persistent_quotas": True,
+        "ai_enabled": AI_ENABLED
+    }
+
+
+# ==========================================
+# AUTHENTICATED USER
+# ==========================================
+
+@app.get("/auth/me")
+async def authenticated_user(
+    user=Depends(require_user)
+):
+
+    return {
+        "success": True,
+        "authenticated": True,
+        "user_id": user["id"]
     }
 
 
@@ -119,41 +175,47 @@ def health():
 @app.post("/chat")
 def chat(
     request: ChatRequest,
-    authenticated=Depends(require_cloud_token)
+    user=Depends(require_user)
 ):
 
-    if not API_KEY:
+    if not AI_SLOTS.acquire(blocking=False):
 
         raise HTTPException(
-            status_code=503,
-            detail="AI service is not configured."
+            status_code=429,
+            detail="AI service is busy. Try again later."
         )
-
-    limiter.check()
 
     try:
 
-        return ask_ai(
-            message=request.message,
-            mode=request.mode,
-            subject=request.subject,
-            history=[
-                item.model_dump()
-                for item in request.history
-            ]
-        )
+        prepare_ai_request(user)
 
-    except Exception as error:
+        try:
 
-        status = get_error_status(error)
+            return ask_ai(
+                message=request.message,
+                mode=request.mode,
+                subject=request.subject,
+                history=[
+                    item.model_dump()
+                    for item in request.history
+                ]
+            )
 
-        return JSONResponse(
-            status_code=429 if status == 429 else 502,
-            content={
-                "success": False,
-                "detail": get_safe_error_message(error)
-            }
-        )
+        except Exception as error:
+
+            status = get_error_status(error)
+
+            return JSONResponse(
+                status_code=429 if status == 429 else 502,
+                content={
+                    "success": False,
+                    "detail": get_safe_error_message(error)
+                }
+            )
+
+    finally:
+
+        AI_SLOTS.release()
 
 
 # ==========================================
@@ -163,27 +225,38 @@ def chat(
 @app.post("/chat/stream")
 def chat_stream(
     request: ChatRequest,
-    authenticated=Depends(require_cloud_token)
+    user=Depends(require_user)
 ):
 
-    if not API_KEY:
+    if not AI_ENABLED or not API_KEY:
 
         raise HTTPException(
             status_code=503,
-            detail="AI service is not configured."
+            detail="Cloud AI is currently unavailable."
         )
-
-    limiter.check()
 
     def generate():
 
         generator = None
+        acquired = False
 
         start = time.perf_counter()
-
         received = False
 
         try:
+
+            acquired = AI_SLOTS.acquire(
+                blocking=False
+            )
+
+            if not acquired:
+
+                raise HTTPException(
+                    status_code=429,
+                    detail="AI service is busy."
+                )
+
+            prepare_ai_request(user)
 
             yield json.dumps({
                 "type": "start",
@@ -228,6 +301,14 @@ def chat_stream(
                 "response_time": elapsed
             }) + "\n"
 
+        except HTTPException as error:
+
+            yield json.dumps({
+                "type": "error",
+                "message": error.detail,
+                "status": error.status_code
+            }) + "\n"
+
         except Exception as error:
 
             yield json.dumps({
@@ -238,13 +319,18 @@ def chat_stream(
 
         finally:
 
-            if generator is not None:
+            try:
 
-                try:
+                if generator is not None:
                     generator.close()
 
-                except Exception:
-                    pass
+            except Exception:
+                pass
+
+            finally:
+
+                if acquired:
+                    AI_SLOTS.release()
 
     return StreamingResponse(
         generate(),
@@ -254,6 +340,3 @@ def chat_stream(
             "X-Content-Type-Options": "nosniff"
         }
     )
-    from cloud_security import CloudSecurityMiddleware
-
-app.add_middleware(CloudSecurityMiddleware)
