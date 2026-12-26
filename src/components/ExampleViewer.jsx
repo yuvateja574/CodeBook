@@ -1,3 +1,4 @@
+﻿import { useEditorPreferences } from "../hooks/useEditorPreferences.js";
 import { useState } from "react";
 
 import {
@@ -15,6 +16,7 @@ import {
 import "../styles/examples.css";
 
 export function CodeBlock({ code, label }) {
+    const { editorStyle } = useEditorPreferences();
 
     const [copied, setCopied] = useState(false);
 
@@ -61,8 +63,8 @@ export function CodeBlock({ code, label }) {
 
             </div>
 
-            <pre>
-                <code>{code}</code>
+            <pre style={editorStyle}>
+                <code style={{ color: "inherit", fontSize: "inherit", fontFamily: "inherit", whiteSpace: "inherit" }}>{code}</code>
             </pre>
 
         </div>

@@ -1,3 +1,7 @@
+﻿import { useChallengeStorage } from "../hooks/useChallengeStorage.js";
+import { useRoadmapStorage } from "../hooks/useRoadmapStorage.js";
+
+import { useBookmarksStorage } from "../hooks/useBookmarksStorage.js";
 
 import {
     useState,
@@ -38,10 +42,12 @@ import {
 } from "../services/intelligentSearchService";
 
 import {
-    getSearchHistory,
-    saveSearchHistory,
-    clearSearchHistory
-} from "../services/searchHistoryStorage";
+    useSearchHistory
+} from "../hooks/useSearchHistory.js";
+
+import {
+    useNotesStorage
+} from "../hooks/useNotesStorage.js";
 
 import { streamAI } from "../services/aiService";
 
@@ -86,6 +92,24 @@ export default function IntelligentSearch({
     onOpenResult
 
 }) {
+
+    const { getNotes } = useNotesStorage();
+
+    const { getBookmarks } = useBookmarksStorage();
+
+    const { getChallenges } = useChallengeStorage();
+    const { getRoadmaps } = useRoadmapStorage();
+
+    const {
+        getSearchHistory,
+        saveSearchHistory,
+        clearSearchHistory
+    } = useSearchHistory();
+
+
+    
+
+    
 
     const [query, setQuery] =
         useState(initialQuery);
@@ -181,10 +205,18 @@ export default function IntelligentSearch({
 
         try {
 
-            return intelligentSearch(
-                debouncedQuery,
-                { subject, type, limit }
-            );
+           return intelligentSearch(
+    debouncedQuery,
+    {
+                    subject,
+                    type,
+                    limit,
+                    getNotes,
+        getBookmarks,
+        getChallenges,
+        getRoadmaps
+                }
+);
 
         } catch (err) {
 
@@ -202,7 +234,16 @@ export default function IntelligentSearch({
             };
         }
 
-    }, [debouncedQuery, subject, type, limit]);
+    }, [
+        debouncedQuery,
+        subject,
+        type,
+        limit,
+        getNotes,
+        getBookmarks,
+        getChallenges,
+        getRoadmaps
+    ]);
 
     const suggestions = useMemo(() => {
 
@@ -1057,3 +1098,5 @@ Do not claim to execute code.
         </div>
     );
 }
+
+

@@ -32,13 +32,7 @@ import {
     streamAI
 } from "../services/aiService";
 
-import {
-    getChats,
-    createChat,
-    saveChat,
-    deleteChat,
-    clearChats
-} from "../services/aiStorage";
+import { useAIStorage } from "../hooks/useAIStorage.js";
 
 import "../styles/assistant.css";
 import "../styles/assistant-modern.css";
@@ -89,6 +83,14 @@ const suggestions = [
 ];
 
 export default function AIAssistant() {
+
+    const {
+        getChats,
+        createChat,
+        saveChat,
+        deleteChat,
+        clearChats
+    } = useAIStorage();
 
     const [chats, setChats] = useState([]);
     const [chat, setChat] = useState(createChat);
@@ -848,3 +850,4 @@ export default function AIAssistant() {
         </div>
     );
 }
+

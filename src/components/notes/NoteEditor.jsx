@@ -1,3 +1,4 @@
+﻿import { useEditorPreferences } from "../../hooks/useEditorPreferences.js";
 import { useState, useEffect } from "react";
 
 import {
@@ -20,6 +21,8 @@ export default function NoteEditor({
     onSave,
     onClose
 }) {
+    const { editorStyle, wordWrap } = useEditorPreferences();
+
     const [title, setTitle] = useState(
         note.title || ""
     );
@@ -314,6 +317,8 @@ export default function NoteEditor({
 
                         <textarea
                             className="note-code-input"
+                            style={editorStyle}
+                            wrap={wordWrap ? "soft" : "off"}
                             aria-label="Code snippet"
                             value={code}
                             maxLength={50000}

@@ -1,4 +1,4 @@
-
+﻿
 import {
     BookOpen,
     User,
@@ -9,6 +9,7 @@ import {
     GraduationCap,
     BarChart3,
     Settings,
+    Palette,
     PanelLeftClose,
     Bot
 } from "lucide-react";
@@ -80,6 +81,11 @@ const navigationItems = [
     {
         name: "My Profile",
         icon: User
+    },
+
+    {
+        name: "Appearance Settings",
+        icon: Palette
     },
 
     {
@@ -215,3 +221,4 @@ export default function Sidebar({
         </aside>
     );
 }
+

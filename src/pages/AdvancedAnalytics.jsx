@@ -1,5 +1,14 @@
+﻿import { useChallengeStorage } from "../hooks/useChallengeStorage.js";
+import { useTutorStorage } from "../hooks/useTutorStorage.js";
+import { useRoadmapStorage } from "../hooks/useRoadmapStorage.js";
+import { useReviewStorage } from "../hooks/useReviewStorage.js";
 
-import { useState, useEffect } from "react";
+
+import {
+    useState,
+    useEffect,
+    useCallback
+} from "react";
 
 import {
     BarChart3,
@@ -20,9 +29,29 @@ import {
 
 import {
     getAdvancedAnalytics
-} from "../services/advancedAnalyticsService";
+} from "../services/advancedAnalyticsService.js";
+import {
+    useQuizStorage
+} from "../hooks/useQuizStorage.js";
+
+import {
+    useProgressStorage
+} from "../hooks/useProgressStorage.js";
+
+import {
+    useNotesStorage
+} from "../hooks/useNotesStorage.js";
+
+import {
+    useBookmarksStorage
+} from "../hooks/useBookmarksStorage.js";
 
 import "../styles/advanced-analytics.css";
+
+
+// ==========================================
+// STATISTICS CARD
+// ==========================================
 
 function StatCard({
     icon: Icon,
@@ -47,21 +76,31 @@ function StatCard({
     );
 }
 
+
+// ==========================================
+// PROGRESS BAR
+// ==========================================
+
 function ProgressBar({ value, color }) {
+
+    const percentage = Math.max(
+        0,
+        Math.min(100, Number(value) || 0)
+    );
 
     return (
 
         <div
             className="aa-track"
             role="progressbar"
-            aria-valuenow={value}
+            aria-valuenow={percentage}
             aria-valuemin={0}
             aria-valuemax={100}
         >
 
             <div
                 style={{
-                    width: `${value}%`,
+                    width: `${percentage}%`,
                     background: color || "#8b5cf6"
                 }}
             />
@@ -70,7 +109,34 @@ function ProgressBar({ value, color }) {
     );
 }
 
+
+// ==========================================
+// ADVANCED ACCOUNT ANALYTICS
+// ==========================================
+
 export default function AdvancedAnalytics() {
+
+    const { getChallenges } = useChallengeStorage();
+
+    const { getTutorSessions } = useTutorStorage();
+
+    const { getRoadmaps } = useRoadmapStorage();
+
+    const { getReviews } = useReviewStorage();
+
+
+    const { getProgress } = useProgressStorage();
+
+    const { getNotes } = useNotesStorage();
+
+    const {
+    getBookmarks
+} = useBookmarksStorage();
+
+// NEW CODE
+const {
+    getQuizHistory
+} = useQuizStorage();
 
     const [period, setPeriod] = useState("30");
 
@@ -78,29 +144,61 @@ export default function AdvancedAnalytics() {
 
     const [error, setError] = useState("");
 
-    const [exporting, setExporting] =
-        useState(false);
+    const [exporting, setExporting] = useState(false);
 
-    function refreshAnalytics() {
 
-        try {
+    // ======================================
+    // LOAD CURRENT ACCOUNT ANALYTICS
+    // ======================================
 
-            setData(
-                getAdvancedAnalytics(period)
-            );
+   
+const refreshAnalytics = useCallback(() => {
 
-            setError("");
+    try {
 
-        } catch (err) {
+        const analytics = getAdvancedAnalytics(
+            period,
+            {
+                getProgress,
+                getNotes,
+                getBookmarks,
+                getQuizHistory,
+                getChallenges,
+                getTutorSessions,
+                getRoadmaps,
+                getReviews
+            }
+        );
 
-            setData(null);
+        setData(analytics);
 
-            setError(
-                err.message ||
-                "Unable to load analytics."
-            );
-        }
+        setError("");
+
+    } catch {
+
+        setData(null);
+
+        setError(
+            "Unable to load account learning analytics."
+        );
     }
+
+}, [
+    period,
+    getProgress,
+    getNotes,
+    getBookmarks,
+    getQuizHistory,
+    getChallenges,
+    getTutorSessions,
+    getRoadmaps,
+    getReviews
+]);
+
+
+    // ======================================
+    // AUTOMATIC REFRESH
+    // ======================================
 
     useEffect(() => {
 
@@ -119,11 +217,37 @@ export default function AdvancedAnalytics() {
             );
         };
 
-    }, [period]);
+    }, [refreshAnalytics]);
+
+
+    // ======================================
+    // EXPORT PDF REPORT
+    // ======================================
 
     async function downloadReport() {
 
         if (!data || exporting) return;
+
+        // Prevent misleading PDF statistics
+        // until the report generator supports
+        // unavailable account storage sources.
+
+        if (
+            !data.quiz.available ||
+            !data.challenges.available ||
+            !data.tutor.available ||
+            !data.roadmaps.available ||
+            !data.reviews.available
+        ) {
+
+            setError(
+                "Analytics PDF export is temporarily " +
+                "unavailable while account storage " +
+                "integration is in progress."
+            );
+
+            return;
+        }
 
         setExporting(true);
 
@@ -151,9 +275,10 @@ export default function AdvancedAnalytics() {
         }
     }
 
-    const periodLabel = period === "all"
-        ? "All time"
-        : `Last ${period} days`;
+
+    // ======================================
+    // LOADING STATE
+    // ======================================
 
     if (!data) {
 
@@ -161,32 +286,58 @@ export default function AdvancedAnalytics() {
 
             <div className="aa-page">
 
-                <h2>Advanced Learning Analytics</h2>
+                <h2>
+                    Advanced Learning Analytics
+                </h2>
 
                 <p role="status">
+
                     {error || "Loading analytics..."}
+
                 </p>
 
                 <button
                     className="aa-button"
                     onClick={refreshAnalytics}
                 >
+
                     Retry
+
                 </button>
 
             </div>
         );
     }
 
+
+    // ======================================
+    // DISPLAY VALUES
+    // ======================================
+
+    const periodLabel = period === "all"
+
+        ? "All time"
+
+        : `Last ${period} days`;
+
     const maxActivity = Math.max(
+
         1,
+
         ...data.activity.map(item => item.count)
     );
 
     const totalActivity = data.activity.reduce(
+
         (sum, item) => sum + item.count,
+
         0
     );
+
+
+    // ======================================
+    // STATISTICS CARDS
+    // ======================================
 
     const cards = [
 
@@ -207,50 +358,80 @@ export default function AdvancedAnalytics() {
         {
             icon: Target,
             label: "Quiz Accuracy",
-            value: data.quiz.accuracy === null
-                ? "N/A"
-                : `${data.quiz.accuracy}%`,
+
+            value:
+                !data.quiz.available ||
+                data.quiz.accuracy === null
+
+                    ? "N/A"
+
+                    : `${data.quiz.accuracy}%`,
+
             scope: periodLabel
         },
 
         {
             icon: GraduationCap,
             label: "Quizzes Completed",
-            value: data.quiz.total,
+
+            value: data.quiz.available
+
+                ? data.quiz.total
+
+                : "N/A",
+
             scope: periodLabel
         },
 
         {
             icon: Code,
             label: "Challenges Completed",
-            value: data.challenges.completed,
+
+            value: data.challenges.available
+
+                ? data.challenges.completed
+
+                : "N/A",
+
             scope: periodLabel
         },
 
         {
             icon: GraduationCap,
             label: "AI Tutor Sessions",
+
             value: data.tutor.available
+
                 ? data.tutor.sessions
+
                 : "N/A",
+
             scope: periodLabel
         },
 
         {
             icon: Route,
             label: "Saved Roadmaps",
+
             value: data.roadmaps.available
+
                 ? data.roadmaps.total
+
                 : "N/A",
+
             scope: "Current"
         },
 
         {
             icon: FileCode,
             label: "AI Code Reviews",
+
             value: data.reviews.available
+
                 ? data.reviews.total
+
                 : "N/A",
+
             scope: periodLabel
         },
 
@@ -269,6 +450,11 @@ export default function AdvancedAnalytics() {
         }
     ];
 
+
+    // ======================================
+    // MAIN USER INTERFACE
+    // ======================================
+
     return (
 
         <div className="aa-page">
@@ -278,12 +464,18 @@ export default function AdvancedAnalytics() {
                 <div>
 
                     <h1>
+
                         <BarChart3 />
+
                         Advanced Learning Analytics
+
                     </h1>
 
                     <p>
-                        Understand your learning progress
+
+                        Understand your personal
+                        learning progress.
+
                     </p>
 
                 </div>
@@ -294,8 +486,11 @@ export default function AdvancedAnalytics() {
                         className="aa-button"
                         onClick={refreshAnalytics}
                     >
+
                         <RefreshCw size={17} />
+
                         Refresh
+
                     </button>
 
                     <button
@@ -303,11 +498,15 @@ export default function AdvancedAnalytics() {
                         disabled={exporting}
                         onClick={downloadReport}
                     >
+
                         <Download size={17} />
 
                         {exporting
+
                             ? "Exporting..."
+
                             : "Export PDF"}
+
                     </button>
 
                 </div>
@@ -316,17 +515,30 @@ export default function AdvancedAnalytics() {
 
             {error && (
 
-                <p className="aa-error" role="alert">
+                <p
+                    className="aa-error"
+                    role="alert"
+                >
+
                     {error}
+
                 </p>
+
             )}
+
+
+            {/* DATE FILTERS */}
 
             <div className="aa-filters">
 
                 {[
+
                     ["7", "Last 7 Days"],
+
                     ["30", "Last 30 Days"],
+
                     ["all", "All Time"]
+
                 ].map(([value, label]) => (
 
                     <button
@@ -343,17 +555,22 @@ export default function AdvancedAnalytics() {
                         {label}
 
                     </button>
+
                 ))}
 
             </div>
 
             <p className="aa-muted">
 
-                Date filters apply to timestamped activities.
-                Lesson progress and saved item totals
-                remain all-time or current statistics.
+                Date filters apply to timestamped
+                activities. Lesson progress and saved
+                item totals remain current or all-time
+                statistics.
 
             </p>
+
+
+            {/* STATISTICS CARDS */}
 
             <div className="aa-stats">
 
@@ -363,9 +580,13 @@ export default function AdvancedAnalytics() {
                         key={card.label}
                         {...card}
                     />
+
                 ))}
 
             </div>
+
+
+            {/* OVERALL PROGRESS */}
 
             <section className="aa-panel">
 
@@ -384,7 +605,9 @@ export default function AdvancedAnalytics() {
                         <div>
 
                             <strong>
+
                                 {data.overallProgress}%
+
                             </strong>
 
                             <span>Completed</span>
@@ -396,24 +619,32 @@ export default function AdvancedAnalytics() {
                     <div>
 
                         <p>
+
                             Total lessons:
                             {" "}{data.totalLessons}
+
                         </p>
 
                         <p>
+
                             Completed:
                             {" "}{data.completedLessons}
+
                         </p>
 
                         <p>
+
                             Remaining:
                             {" "}{data.remainingLessons}
+
                         </p>
 
                         <p>
+
                             Subjects completed:
                             {" "}{data.completedSubjects}
                             /{data.totalSubjects}
+
                         </p>
 
                     </div>
@@ -421,76 +652,108 @@ export default function AdvancedAnalytics() {
                 </div>
 
             </section>
+
+
+            {/* LEARNING ACTIVITY */}
 
             <section className="aa-panel">
 
                 <h2>
+
                     <Activity size={21} />
+
                     Learning Activity
+
                 </h2>
 
-                <p className="aa-muted">
+                {!data.activityAvailable ? (
 
-                    {totalActivity} recorded activities
-                    in the last {data.activity.length} days.
+                    <p className="aa-muted">
 
-                </p>
+                        Account-based activity history
+                        is not connected yet.
 
-                <div className="aa-chart-scroll">
+                    </p>
 
-                    <div
-                        className="aa-chart"
-                        style={{
-                            minWidth:
-                                `${data.activity.length * 28}px`
-                        }}
-                    >
+                ) : (
 
-                        {data.activity.map(item => (
+                    <>
+
+                        <p className="aa-muted">
+
+                            {totalActivity} recorded
+                            activities in the last
+                            {" "}{data.activity.length}
+                            {" "}days.
+
+                        </p>
+
+                        <div className="aa-chart-scroll">
 
                             <div
-                                className="aa-chart-column"
-                                key={item.date}
-                                title={
-                                    `${item.label}: ` +
-                                    `${item.count} activities`
-                                }
+                                className="aa-chart"
+                                style={{
+                                    minWidth:
+                                        `${data.activity.length * 28}px`
+                                }}
                             >
 
-                                <span>{item.count}</span>
-
-                                <div className="aa-bar-area">
+                                {data.activity.map(item => (
 
                                     <div
-                                        className="aa-bar"
-                                        style={{
-                                            height:
-                                                `${item.count /
-                                                    maxActivity * 100}%`
-                                        }}
-                                    />
+                                        className="aa-chart-column"
+                                        key={item.date}
+                                        title={
+                                            `${item.label}: ` +
+                                            `${item.count} activities`
+                                        }
+                                    >
 
-                                </div>
+                                        <span>
+                                            {item.count}
+                                        </span>
 
-                                <small>{item.label}</small>
+                                        <div className="aa-bar-area">
+
+                                            <div
+                                                className="aa-bar"
+                                                style={{
+                                                    height:
+                                                        `${item.count /
+                                                        maxActivity * 100}%`
+                                                }}
+                                            />
+
+                                        </div>
+
+                                        <small>
+                                            {item.label}
+                                        </small>
+
+                                    </div>
+
+                                ))}
 
                             </div>
-                        ))}
 
-                    </div>
+                        </div>
 
-                </div>
+                        <p className="aa-muted">
 
-                <p className="aa-muted">
+                            Includes activity from
+                            connected account storage
+                            sources only.
 
-                    Includes saved quiz completions,
-                    completed challenges, new tutor
-                    sessions and code reviews where
-                    timestamps are available.
+                        </p>
 
-                </p>
+                    </>
+
+                )}
 
             </section>
+
+
+            {/* SUBJECT PROGRESS */}
 
             <section className="aa-panel">
 
@@ -505,13 +768,19 @@ export default function AdvancedAnalytics() {
 
                         <div className="aa-subject-info">
 
-                            <strong>{subject.name}</strong>
+                            <strong>
+
+                                {subject.name}
+
+                            </strong>
 
                             <span>
+
                                 {subject.completed}
                                 /{subject.total}
                                 {" · "}
                                 {subject.percentage}%
+
                             </span>
 
                         </div>
@@ -522,9 +791,13 @@ export default function AdvancedAnalytics() {
                         />
 
                     </div>
+
                 ))}
 
             </section>
+
+
+            {/* QUIZZES AND CHALLENGES */}
 
             <div className="aa-two-columns">
 
@@ -532,177 +805,251 @@ export default function AdvancedAnalytics() {
 
                     <h2>Quiz Performance</h2>
 
-                    <div className="aa-metrics">
-
-                        <div>
-
-                            <strong>
-                                {data.quiz.totalQuestions}
-                            </strong>
-
-                            <span>Questions in quizzes</span>
-
-                        </div>
-
-                        <div>
-
-                            <strong>
-                                {data.quiz.correctAnswers}
-                            </strong>
-
-                            <span>Correct Answers</span>
-
-                        </div>
-
-                        <div>
-
-                            <strong>
-
-                                {data.quiz.bestScore === null
-                                    ? "N/A"
-                                    : `${data.quiz.bestScore}%`}
-
-                            </strong>
-
-                            <span>Best Score</span>
-
-                        </div>
-
-                    </div>
-
-                    <h3>Recent Quiz Results</h3>
-
-                    {!data.quiz.recent.length && (
+                    {!data.quiz.available ? (
 
                         <p className="aa-muted">
 
-                            No saved quizzes in this period.
+                            Account-based quiz history
+                            is not connected yet.
 
                         </p>
-                    )}
 
-                    {data.quiz.recent.map(quiz => (
+                    ) : (
 
-                        <div
-                            className="aa-subject"
-                            key={quiz.id}
-                        >
+                        <>
 
-                            <div className="aa-subject-info">
+                            <div className="aa-metrics">
 
-                                <strong>
+                                <div>
 
-                                    {quiz.subjectName ||
-                                     quiz.subjectId ||
-                                     "Quiz"}
+                                    <strong>
 
-                                </strong>
+                                        {data.quiz.totalQuestions}
 
-                                <span>
+                                    </strong>
 
-                                    {quiz.percentage}%
+                                    <span>
+                                        Questions in quizzes
+                                    </span>
 
-                                </span>
+                                </div>
+
+                                <div>
+
+                                    <strong>
+
+                                        {data.quiz.correctAnswers}
+
+                                    </strong>
+
+                                    <span>Correct Answers</span>
+
+                                </div>
+
+                                <div>
+
+                                    <strong>
+
+                                        {data.quiz.bestScore === null
+
+                                            ? "N/A"
+
+                                            : `${data.quiz.bestScore}%`}
+
+                                    </strong>
+
+                                    <span>Best Score</span>
+
+                                </div>
 
                             </div>
 
-                            <ProgressBar
-                                value={
-                                    Math.max(
-                                        0,
-                                        Math.min(
-                                            100,
-                                            Number(quiz.percentage) || 0
-                                        )
-                                    )
-                                }
-                            />
+                            <h3>Recent Quiz Results</h3>
 
-                        </div>
-                    ))}
+                            {!data.quiz.recent.length && (
+
+                                <p className="aa-muted">
+
+                                    No saved quizzes
+                                    in this period.
+
+                                </p>
+
+                            )}
+
+                            {data.quiz.recent.map(quiz => (
+
+                                <div
+                                    className="aa-subject"
+                                    key={quiz.id}
+                                >
+
+                                    <div className="aa-subject-info">
+
+                                        <strong>
+
+                                            {quiz.subjectName ||
+                                             quiz.subjectId ||
+                                             "Quiz"}
+
+                                        </strong>
+
+                                        <span>
+
+                                            {quiz.percentage}%
+
+                                        </span>
+
+                                    </div>
+
+                                    <ProgressBar
+                                        value={quiz.percentage}
+                                    />
+
+                                </div>
+
+                            ))}
+
+                        </>
+
+                    )}
 
                 </section>
+
+
+                {/* CODING CHALLENGES */}
 
                 <section className="aa-panel">
 
                     <h2>Coding Challenges</h2>
 
-                    <div className="aa-metrics">
+                    {!data.challenges.available ? (
 
-                        <div>
+                        <p className="aa-muted">
 
-                            <strong>
-                                {data.challenges.total}
-                            </strong>
+                            Account-based coding challenge
+                            storage is not connected yet.
 
-                            <span>Saved</span>
+                        </p>
 
-                        </div>
+                    ) : (
 
-                        <div>
+                        <>
 
-                            <strong>
-                                {data.challenges.completed}
-                            </strong>
+                            <div className="aa-metrics">
 
-                            <span>Completed in Period</span>
+                                <div>
 
-                        </div>
+                                    <strong>
 
-                        <div>
+                                        {data.challenges.total}
 
-                            <strong>
-                                {data.challenges.pending}
-                            </strong>
+                                    </strong>
 
-                            <span>Pending Overall</span>
+                                    <span>Saved</span>
 
-                        </div>
+                                </div>
 
-                    </div>
+                                <div>
 
-                    {[
-                        ["Easy", data.challenges.easy, "#22c55e"],
-                        ["Medium", data.challenges.medium, "#f59e0b"],
-                        ["Hard", data.challenges.hard, "#ef4444"]
-                    ].map(([label, count, color]) => (
+                                    <strong>
 
-                        <div
-                            className="aa-subject"
-                            key={label}
-                        >
+                                        {data.challenges.completed}
 
-                            <div className="aa-subject-info">
+                                    </strong>
 
-                                <strong>{label}</strong>
+                                    <span>Completed in Period</span>
 
-                                <span>{count}</span>
+                                </div>
+
+                                <div>
+
+                                    <strong>
+
+                                        {data.challenges.pending}
+
+                                    </strong>
+
+                                    <span>Pending Overall</span>
+
+                                </div>
 
                             </div>
 
-                            <ProgressBar
-                                color={color}
-                                value={
-                                    data.challenges.completed
-                                        ? count /
-                                          data.challenges.completed * 100
-                                        : 0
-                                }
-                            />
+                            {[
 
-                        </div>
-                    ))}
+                                [
+                                    "Easy",
+                                    data.challenges.easy,
+                                    "#22c55e"
+                                ],
 
-                    <p className="aa-muted">
+                                [
+                                    "Medium",
+                                    data.challenges.medium,
+                                    "#f59e0b"
+                                ],
 
-                        Completion is marked by the student,
-                        not verified by automatic tests.
+                                [
+                                    "Hard",
+                                    data.challenges.hard,
+                                    "#ef4444"
+                                ]
 
-                    </p>
+                            ].map(([label, count, color]) => (
+
+                                <div
+                                    className="aa-subject"
+                                    key={label}
+                                >
+
+                                    <div className="aa-subject-info">
+
+                                        <strong>
+                                            {label}
+                                        </strong>
+
+                                        <span>
+                                            {count}
+                                        </span>
+
+                                    </div>
+
+                                    <ProgressBar
+                                        color={color}
+                                        value={
+                                            data.challenges.completed
+
+                                                ? count /
+                                                  data.challenges.completed *
+                                                  100
+
+                                                : 0
+                                        }
+                                    />
+
+                                </div>
+
+                            ))}
+
+                            <p className="aa-muted">
+
+                                Completion is marked by
+                                the student, not verified
+                                by automatic tests.
+
+                            </p>
+
+                        </>
+
+                    )}
 
                 </section>
 
             </div>
+
+
+            {/* AI LEARNING TOOLS */}
 
             <section className="aa-panel">
 
@@ -715,12 +1062,16 @@ export default function AdvancedAnalytics() {
                         <strong>
 
                             {data.tutor.available
+
                                 ? data.tutor.interactions
+
                                 : "N/A"}
 
                         </strong>
 
-                        <span>Tutor Answers · All Time</span>
+                        <span>
+                            Tutor Answers · All Time
+                        </span>
 
                     </div>
 
@@ -729,7 +1080,9 @@ export default function AdvancedAnalytics() {
                         <strong>
 
                             {data.roadmaps.available
+
                                 ? data.roadmaps.total
+
                                 : "N/A"}
 
                         </strong>
@@ -743,18 +1096,25 @@ export default function AdvancedAnalytics() {
                         <strong>
 
                             {data.reviews.available
+
                                 ? data.reviews.total
+
                                 : "N/A"}
 
                         </strong>
 
-                        <span>Code Reviews · Selected Period</span>
+                        <span>
+                            Code Reviews · Selected Period
+                        </span>
 
                     </div>
 
                 </div>
 
             </section>
+
+
+            {/* SMART RECOMMENDATIONS */}
 
             <section className="aa-panel">
 
@@ -778,32 +1138,37 @@ export default function AdvancedAnalytics() {
                         <p>{item}</p>
 
                     </div>
+
                 ))}
 
             </section>
 
-            {(
-                !data.tutor.available ||
-                !data.roadmaps.available ||
-                !data.reviews.available
+
+            {/* STORAGE AVAILABILITY */}
+
+            {Object.values(data.sources).some(
+                available => !available
             ) && (
 
                 <p className="aa-muted">
 
-                    N/A means that a storage source could
-                    not be connected. It does not mean
-                    that no learning activity occurred.
+                    N/A means that an account storage
+                    source is not connected yet.
+                    Existing learning records have
+                    not been deleted.
 
                 </p>
+
             )}
 
             <footer className="aa-footer">
 
                 CodeBook Learning Analytics ·
-                Calculated from retained local records
+                Calculated from current account records
 
             </footer>
 
         </div>
     );
 }
+

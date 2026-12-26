@@ -36,12 +36,53 @@ export async function loginUser(email, password) {
 }
 
 // Logout
-export async function logoutUser() {
-  const { error } =
-    await getSupabase().auth.signOut();
 
-  if (error) throw error;
+export async function logoutUser() {
+
+    const isDesktop = Boolean(
+        window.codebookDesktop?.isDesktop
+    );
+
+    try {
+
+        console.log("[CodeBook Auth] Logout started");
+
+        const { error } =
+            await getSupabase().auth.signOut({
+                scope: isDesktop
+                    ? "local"
+                    : "global"
+            });
+
+        if (error) {
+            throw error;
+        }
+
+        console.log("[CodeBook Auth] Logout successful");
+
+        return true;
+
+    } catch (error) {
+
+        console.error(
+            "[CodeBook Auth] Error name:",
+            error.name
+        );
+
+        console.error(
+            "[CodeBook Auth] Error message:",
+            error.message
+        );
+
+        console.error(
+            "[CodeBook Auth] Error code:",
+            error.code ?? "Unknown"
+        );
+
+        throw error;
+    }
 }
+
 
 // Get current session
 export async function getSession() {
@@ -64,9 +105,15 @@ export async function getCurrentUser() {
 }
 
 // Send password reset email
+// Send password reset email
 export async function forgotPassword(email) {
-  const redirectTo =
-    `${window.location.origin}/?auth=reset-password`;
+  const isDesktop = Boolean(
+    window.codebookDesktop?.isDesktop
+  );
+
+  const redirectTo = isDesktop
+    ? "https://code-book-phi.vercel.app/?auth=reset-password"
+    : `${window.location.origin}/?auth=reset-password`;
 
   const { data, error } =
     await getSupabase().auth.resetPasswordForEmail(

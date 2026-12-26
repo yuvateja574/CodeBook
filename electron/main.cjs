@@ -1,4 +1,5 @@
-﻿const startupTime = Date.now();
+﻿
+const startupTime = Date.now();
 
 const { app, BrowserWindow } = require("electron");
 const path = require("path");
@@ -6,6 +7,10 @@ const path = require("path");
 const {
     registerAIHandlers
 } = require("./ai-bridge.cjs");
+
+const {
+    registerAuthHandlers
+} = require("./auth-storage.cjs");
 
 const {
     startBackend,
@@ -17,6 +22,7 @@ let mainWindow = null;
 const hasLock = app.requestSingleInstanceLock();
 
 function logTime(label) {
+
     console.log(
         `[CodeBook] ${label}:`,
         Date.now() - startupTime,
@@ -25,10 +31,15 @@ function logTime(label) {
 }
 
 if (!hasLock) {
+
     app.quit();
+
 } else {
+
     app.on("second-instance", () => {
+
         if (mainWindow) {
+
             if (mainWindow.isMinimized()) {
                 mainWindow.restore();
             }
@@ -78,6 +89,10 @@ function createWindow() {
 
     logTime("Window created");
 
+    mainWindow.webContents.openDevTools({
+    mode: "detach"
+});
+
     mainWindow.webContents.setWindowOpenHandler(
         () => ({
             action: "deny"
@@ -123,6 +138,7 @@ function createWindow() {
         );
 
     loading.catch(error => {
+
         console.error(
             "CodeBook page loading failed:",
             error.message
@@ -140,11 +156,25 @@ app.whenReady().then(() => {
 
     logTime("Electron ready");
 
+    // Existing AI handlers
+
     registerAIHandlers();
 
-    // Start rendering before launching the backend.
+    // Secure authentication handlers
+
+    registerAuthHandlers(
+        () => mainWindow
+    );
+
+    console.log(
+        "[CodeBook] Secure authentication handlers registered."
+    );
+
+    // Create desktop window
 
     createWindow();
+
+    // Start existing AI backend
 
     startBackend();
 

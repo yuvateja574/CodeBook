@@ -15,21 +15,25 @@ import NoteEditor from "../components/notes/NoteEditor";
 import NotesToolbar from "../components/notes/NotesToolbar";
 
 import {
-    getNotes,
-    createNote,
-    updateNote,
-    deleteNote,
-    togglePin,
-    duplicateNote,
-    sortNotes,
-    exportNotes
-} from "../services/notesStorage";
+    useNotesStorage
+} from "../hooks/useNotesStorage.js";
 
 import "../styles/notes.css";
 
 export default function MyNotes({
     initialNoteId = null
 }) {
+
+    const {
+        getNotes,
+        createNote,
+        updateNote,
+        deleteNote,
+        togglePin,
+        duplicateNote,
+        sortNotes,
+        exportNotes
+    } = useNotesStorage();
 
     const [initial] = useState(() => {
         try {

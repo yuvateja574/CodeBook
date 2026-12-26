@@ -1,4 +1,4 @@
-
+﻿
 import {
     useState,
     useEffect,
@@ -31,18 +31,20 @@ import {
     roadmapGoals
 } from "../services/roadmapService";
 
-import {
-    getRoadmaps,
-    saveRoadmap,
-    deleteRoadmap,
-    getRoadmapProgress,
-    toggleRoadmapTopic,
-    resetRoadmapProgress
-} from "../services/roadmapStorage";
+import { useRoadmapStorage } from "../hooks/useRoadmapStorage.js";
 
 import "../styles/learning-roadmaps.css";
 
 export default function LearningRoadmaps() {
+
+    const {
+        getRoadmaps,
+        saveRoadmap,
+        deleteRoadmap,
+        getRoadmapProgress,
+        toggleRoadmapTopic,
+        resetRoadmapProgress
+    } = useRoadmapStorage();
 
     const [subject, setSubject] =
         useState("Python");
@@ -110,6 +112,148 @@ export default function LearningRoadmaps() {
         return () => clearInterval(timer);
 
     }, [loading]);
+
+
+function createSampleRoadmap() {
+
+    if (loading || controller.current) return;
+
+    const now = new Date().toISOString();
+
+    const phaseTemplates = [
+
+        {
+            title: "Programming Fundamentals",
+
+            description:
+                "Understand the basic programming concepts.",
+
+            topics: [
+                "Introduction to " + subject,
+                "Basic Syntax",
+                "Variables and Data Types",
+                "Operators"
+            ],
+
+            milestone:
+                "Understand basic programming concepts."
+        },
+
+        {
+            title: "Core Programming",
+
+            description:
+                "Develop logical thinking and problem-solving skills.",
+
+            topics: [
+                "Conditional Statements",
+                "Loops and Iteration",
+                "Functions",
+                "Problem Solving"
+            ],
+
+            milestone:
+                "Complete basic programming exercises."
+        },
+
+        {
+            title: "Practical Learning",
+
+            description:
+                "Apply your knowledge through practical exercises.",
+
+            topics: [
+                "Subject-Specific Concepts",
+                "Debugging Techniques",
+                "Practice Exercises",
+                "Mini Project"
+            ],
+
+            milestone:
+                "Complete a small practical project."
+        }
+    ];
+
+    const roadmap = {
+
+        id: crypto.randomUUID(),
+
+        title: `${subject} - Sample Learning Roadmap`,
+
+        description:
+            "An offline sample learning plan for practicing roadmap progress tracking.",
+
+        source: "offline-sample",
+
+        subject,
+
+        level,
+
+        duration,
+
+        goal,
+
+        dailyMinutes,
+
+        createdAt: now,
+
+        updatedAt: now,
+
+        phases: phaseTemplates.map((phase, index) => ({
+
+            id: crypto.randomUUID(),
+
+            title: phase.title,
+
+            description: phase.description,
+
+            startDay:
+                Math.floor(index * duration / 3) + 1,
+
+            endDay:
+                Math.floor((index + 1) * duration / 3),
+
+            milestone: phase.milestone,
+
+            topics: phase.topics.map(title => ({
+
+                id: crypto.randomUUID(),
+
+                title,
+
+                completed: false
+            }))
+        })),
+
+        projects: [
+
+            "Basic practice exercises",
+
+            "Problem-solving project",
+
+            `${subject} mini project`
+        ]
+    };
+
+    try {
+
+        const updated = saveRoadmap(roadmap);
+
+        setRoadmaps(updated);
+
+        setActiveRoadmap(roadmap);
+
+        setError("");
+
+    } catch (err) {
+
+        setError(
+            err.message ||
+            "Unable to save sample roadmap."
+        );
+    }
+}
+
 
     async function createRoadmap() {
 
@@ -617,6 +761,24 @@ export default function LearningRoadmaps() {
 
                             </button>
 
+
+<button
+    className="roadmap-secondary"
+    onClick={createSampleRoadmap}
+    disabled={loading}
+    style={{ marginTop: "12px" }}
+>
+    <BookOpen size={20} />
+
+    Create Sample Roadmap
+
+</button>
+
+<p className="roadmap-muted">
+    Create an offline sample plan without AI.
+</p>
+
+
                         </section>
                     )}
 
@@ -1000,3 +1162,4 @@ export default function LearningRoadmaps() {
         </div>
     );
 }
+

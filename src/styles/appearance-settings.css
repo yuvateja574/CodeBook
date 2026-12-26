@@ -1,0 +1,244 @@
+
+.appearance-page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 28px;
+    color: #e2e8f0;
+}
+
+.appearance-header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 28px;
+}
+
+.appearance-icon {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background: rgba(139, 92, 246, 0.15);
+    color: #a78bfa;
+}
+
+.appearance-header h1 {
+    margin: 0 0 6px;
+    font-size: 28px;
+}
+
+.appearance-page p {
+    color: #94a3b8;
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 5px 0;
+}
+
+.appearance-panel {
+    background: #111827;
+    border: 1px solid #273449;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+.appearance-panel h2 {
+    font-size: 18px;
+    margin: 0 0 8px;
+}
+
+.appearance-panel h3 {
+    font-size: 15px;
+    margin: 0;
+}
+
+.appearance-themes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.appearance-theme {
+    background: #0b1220;
+    border: 2px solid #334155;
+    border-radius: 12px;
+    padding: 12px;
+    color: #e2e8f0;
+    cursor: pointer;
+    min-width: 0;
+    transition: border-color 0.2s;
+}
+
+.appearance-theme:hover,
+.appearance-theme.selected {
+    border-color: #8b5cf6;
+}
+
+.appearance-theme.selected {
+    background: rgba(139, 92, 246, 0.12);
+}
+
+.appearance-theme-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 10px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+    text-align: left;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    white-space: pre;
+    overflow: hidden;
+}
+
+.appearance-setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 14px 0;
+}
+
+.appearance-value {
+    color: #c4b5fd;
+    background: rgba(139, 92, 246, 0.15);
+    padding: 8px 14px;
+    border-radius: 8px;
+}
+
+.appearance-range {
+    width: 100%;
+    accent-color: #8b5cf6;
+    cursor: pointer;
+}
+
+.appearance-range-labels {
+    display: flex;
+    justify-content: space-between;
+    color: #94a3b8;
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+.appearance-setting-row input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: #8b5cf6;
+    cursor: pointer;
+}
+
+.appearance-code-preview {
+    display: flex;
+    gap: 12px;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 18px;
+    min-height: 220px;
+}
+
+.appearance-code-preview pre {
+    font-family: Consolas, monospace;
+    line-height: 1.7;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: auto;
+}
+
+.appearance-code-preview .appearance-minimap {
+    flex: 0 0 70px;
+    font-size: 3px;
+    opacity: 0.6;
+    border-left: 1px solid #64748b;
+    padding-left: 8px;
+    overflow: hidden;
+}
+
+.appearance-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 24px;
+}
+
+.appearance-save,
+.appearance-reset {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 13px 22px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.appearance-save {
+    border: none;
+    background: #7c3aed;
+    color: white;
+}
+
+.appearance-save:hover {
+    background: #6d28d9;
+}
+
+.appearance-save:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.appearance-reset {
+    background: #111827;
+    border: 1px solid #475569;
+    color: #e2e8f0;
+}
+
+.appearance-message,
+.appearance-error {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px;
+    border-radius: 10px;
+    margin: 12px 0;
+}
+
+.appearance-message {
+    background: rgba(34, 197, 94, 0.1);
+    color: #86efac;
+}
+
+.appearance-error {
+    background: rgba(239, 68, 68, 0.1);
+    color: #fca5a5;
+}
+
+.appearance-page button:focus-visible,
+.appearance-page input:focus-visible {
+    outline: 2px solid #c4b5fd;
+    outline-offset: 4px;
+}
+
+@media (max-width: 650px) {
+
+    .appearance-page {
+        padding: 14px;
+    }
+
+    .appearance-themes {
+        grid-template-columns: 1fr;
+    }
+
+    .appearance-panel {
+        padding: 16px;
+    }
+
+    .appearance-actions button {
+        width: 100%;
+    }
+}

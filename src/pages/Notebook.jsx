@@ -1,3 +1,5 @@
+﻿import { useProgressStorage } from "../hooks/useProgressStorage.js";
+
 import {
     useState,
     useEffect,
@@ -30,9 +32,8 @@ import ExampleViewer, {
 } from "../components/ExampleViewer";
 
 import {
-    getBookmarks,
-    toggleBookmark
-} from "../services/bookmarkStorage";
+    useBookmarksStorage
+} from "../hooks/useBookmarksStorage.js";
 
 import "../styles/notebook.css";
 import "../styles/bookmarks.css";
@@ -156,6 +157,19 @@ function NotebookContent({
     onBack,
     initialLessonId
 }) {
+
+    // Account-based bookmark storage
+
+    const {
+        getBookmarks,
+        toggleBookmark
+    } = useBookmarksStorage();
+
+    const {
+        getProgress,
+        toggleCompleted: toggleLessonProgress
+    } = useProgressStorage();
+
     const [activeIndex, setActiveIndex] =
         useState(() => {
             const index = lessons.findIndex(
@@ -169,22 +183,14 @@ function NotebookContent({
 
     // Learning progress
 
-    const [completed, setCompleted] =
-        useState(() => {
-            try {
-                const saved = JSON.parse(
-                    localStorage.getItem(
-                        "codebook-progress"
-                    ) || "[]"
-                );
+    const [completed, setCompleted] = useState(() => {
+        try {
+            return getProgress();
+        } catch {
+            return [];
+        }
+    });
 
-                return Array.isArray(saved)
-                    ? saved
-                    : [];
-            } catch {
-                return [];
-            }
-        });
 
     // Bookmark storage
 
@@ -194,6 +200,7 @@ function NotebookContent({
                 items: getBookmarks(),
                 error: ""
             };
+
         } catch (err) {
             return {
                 items: [],
@@ -233,7 +240,7 @@ function NotebookContent({
         ? bookmarkedIds.has(lesson.id)
         : false;
 
-    // Prepare chapter groups only when lessons change
+    // Prepare chapter groups
 
     const chapterGroups = useMemo(() => {
         const groups = new Map();
@@ -319,7 +326,7 @@ function NotebookContent({
         });
     }
 
-    // Add or remove bookmark
+    // Add or remove account bookmark
 
     function handleToggleBookmark() {
         if (!lesson) return;
@@ -330,6 +337,7 @@ function NotebookContent({
             setBookmarks(getBookmarks());
 
             setBookmarkError("");
+
         } catch (err) {
             setBookmarkError(
                 err.message || "Unable to save bookmark."
@@ -340,23 +348,26 @@ function NotebookContent({
     // Mark lesson as completed
 
     function toggleCompleted() {
+
         if (!lesson) return;
 
-        const updated = completedSet.has(lesson.id)
-            ? completed.filter(id => id !== lesson.id)
-            : [...completed, lesson.id];
-
         try {
-            localStorage.setItem(
-                "codebook-progress",
-                JSON.stringify(updated)
+
+            const updated = toggleLessonProgress(
+                lesson.id
             );
 
             setCompleted(updated);
-        } catch {
-            alert("Unable to save progress permanently.");
+
+        } catch (err) {
+
+            alert(
+                err.message ||
+                "Unable to save learning progress."
+            );
         }
     }
+
 
     // Load PDF generator only when requested
 
@@ -577,8 +588,6 @@ function NotebookContent({
 
                 </div>
 
-                {/* CORRECTED LESSON TITLE */}
-
                 <h1 className="lesson-title">
                     {lesson.title}
                 </h1>
@@ -594,7 +603,7 @@ function NotebookContent({
 
                 </div>
 
-                {/* BOOKMARK BUTTON */}
+                {/* ACCOUNT BOOKMARK BUTTON */}
 
                 <div
                     style={{
@@ -835,3 +844,4 @@ function NotebookContent({
         </div>
     );
 }
+

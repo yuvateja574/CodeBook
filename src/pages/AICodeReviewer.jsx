@@ -1,3 +1,4 @@
+﻿import { useEditorPreferences } from "../hooks/useEditorPreferences.js";
 
 import {
     useState,
@@ -27,12 +28,7 @@ import {
     reviewTypes
 } from "../services/aiReviewService";
 
-import {
-    getReviews,
-    saveReview,
-    deleteReview,
-    clearReviews
-} from "../services/reviewStorage";
+import { useReviewStorage } from "../hooks/useReviewStorage.js";
 
 import "../styles/ai-reviewer.css";
 
@@ -116,6 +112,14 @@ WHERE marks = NULL;`
 };
 
 export default function AICodeReviewer() {
+    const { editorStyle, wordWrap } = useEditorPreferences();
+
+    const {
+        getReviews,
+        saveReview,
+        deleteReview,
+        clearReviews
+    } = useReviewStorage();
 
     const [language, setLanguage] =
         useState("Python");
@@ -198,6 +202,97 @@ export default function AICodeReviewer() {
         setError("");
         setResponseTime(null);
     }
+
+function createSampleReview() {
+
+    if (loading || controller.current) return;
+
+    const sampleCode = examples.Python;
+
+    const sampleResponse = [
+        "## Offline Sample Review",
+        "",
+        "This is a predefined demonstration, not an AI-generated review.",
+        "",
+        "### 1. Identified Issue",
+        "",
+        "The add() function uses subtraction instead of addition.",
+        "",
+        "### 2. Original Code",
+        "",
+        "```python",
+        sampleCode,
+        "```",
+        "",
+        "### 3. Corrected Code",
+        "",
+        "```python",
+        "def add(a, b):",
+        "    return a + b",
+        "",
+        "print(add(10, 5))",
+        "```",
+        "",
+        "### 4. Expected Output",
+        "",
+        "```text",
+        "15",
+        "```",
+        "",
+        "### 5. Explanation",
+        "",
+        "The + operator adds the two numbers.",
+        "The - operator subtracts the second number.",
+        "",
+        "Test the corrected code independently."
+    ].join("\n");
+
+    try {
+
+        const updated = saveReview({
+
+            language: "Python",
+
+            code: sampleCode,
+
+            purpose: "Add two numbers and print the sum.",
+
+            reviewType: "Offline Sample Review",
+
+            response: sampleResponse,
+
+            responseTime: null,
+
+            source: "offline-sample"
+        });
+
+        setReviews(updated);
+
+        setLanguage("Python");
+
+        setCode(sampleCode);
+
+        setPurpose(
+            "Add two numbers and print the sum."
+        );
+
+        setReviewType("Complete review");
+
+        setResponse(sampleResponse);
+
+        setResponseTime(null);
+
+        setError("");
+
+    } catch (err) {
+
+        setError(
+            err.message ||
+            "Unable to save sample review."
+        );
+    }
+}
+
 
     async function analyzeCode() {
 
@@ -504,6 +599,17 @@ export default function AICodeReviewer() {
 
                     <div className="reviewer-toolbar">
 
+<button
+    disabled={loading}
+    onClick={createSampleReview}
+>
+    <FileCode size={15} />
+
+    Create Sample Review
+
+</button>
+
+
                         <button
                             disabled={loading}
                             onClick={loadExample}
@@ -526,6 +632,7 @@ export default function AICodeReviewer() {
 
                         <div
                             className="reviewer-line-numbers"
+                            style={{ ...editorStyle, display: wordWrap ? "none" : undefined }}
                             ref={lineNumbers}
                             aria-hidden="true"
                         >
@@ -547,7 +654,8 @@ export default function AICodeReviewer() {
                             maxLength={12000}
                             disabled={loading}
                             spellCheck={false}
-                            wrap="off"
+                            style={editorStyle}
+                            wrap={wordWrap ? "soft" : "off"}
                             aria-label="Source code"
                             placeholder="Paste your programming code here..."
                             onChange={event =>
@@ -794,3 +902,5 @@ export default function AICodeReviewer() {
         </div>
     );
 }
+
+

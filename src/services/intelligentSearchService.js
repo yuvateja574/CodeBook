@@ -1,25 +1,34 @@
-
+﻿
 import {
     buildSearchIndex,
     globalSearch
 } from "./searchEngine";
 
-import { getChallenges } from "./challengeStorage";
-import { getRoadmaps } from "./roadmapStorage";
+
+
+
 
 let cachedLessons = null;
 
+// Normalize searchable text
+
 function normalize(value) {
+
     return String(value ?? "")
         .toLowerCase()
         .trim();
 }
 
+// Split search query into words
+
 function tokenize(value) {
+
     return normalize(value)
         .split(/[^a-z0-9+#]+/)
         .filter(Boolean);
 }
+
+// Calculate edit distance
 
 function editDistance(a, b) {
 
@@ -51,13 +60,17 @@ function editDistance(a, b) {
     return previous[b.length];
 }
 
+// Fuzzy matching
+
 function fuzzyMatch(word, target) {
 
     if (word.length < 4 || word.length > 30) {
+
         return false;
     }
 
     if (Math.abs(word.length - target.length) > 2) {
+
         return false;
     }
 
@@ -65,6 +78,8 @@ function fuzzyMatch(word, target) {
 
     return editDistance(word, target) <= allowed;
 }
+
+// Prepare searchable items
 
 function prepareItem(item) {
 
@@ -74,9 +89,13 @@ function prepareItem(item) {
 
         normalizedTitle: normalize(item.title),
 
-        normalizedSubject: normalize(item.subjectName),
+        normalizedSubject: normalize(
+            item.subjectName
+        ),
 
-        normalizedCategory: normalize(item.category),
+        normalizedCategory: normalize(
+            item.category
+        ),
 
         normalizedContent: normalize(
             item.searchableContent
@@ -87,6 +106,8 @@ function prepareItem(item) {
         )
     };
 }
+
+// Cached programming lesson index
 
 function getLessonIndex() {
 
@@ -99,7 +120,13 @@ function getLessonIndex() {
     return cachedLessons;
 }
 
-function getChallengeItems() {
+// Retrieve coding challenges
+
+function getChallengeItems(getChallenges) {
+
+    if (typeof getChallenges !== "function") {
+        throw new Error("Account challenge reader is required.");
+    }
 
     return getChallenges().map(item => ({
 
@@ -132,10 +159,17 @@ function getChallengeItems() {
         ].join(" "),
 
         resource: item
+
     }));
 }
 
-function getRoadmapItems() {
+// Retrieve learning roadmaps
+
+function getRoadmapItems(getRoadmaps) {
+
+    if (typeof getRoadmaps !== "function") {
+        throw new Error("Account roadmap reader is required.");
+    }
 
     return getRoadmaps().flatMap(roadmap =>
 
@@ -180,10 +214,13 @@ function getRoadmapItems() {
 
                     completed: topic.completed
                 }
+
             }))
         )
     );
 }
+
+// Calculate intelligent search score
 
 function calculateScore(item, query, words) {
 
@@ -252,6 +289,7 @@ function calculateScore(item, query, words) {
     }
 
     if (words.length && matchedWords === 0) {
+
         return 0;
     }
 
@@ -259,11 +297,14 @@ function calculateScore(item, query, words) {
         words.length > 1 &&
         matchedWords === words.length
     ) {
+
         score += 40;
     }
 
     return score;
 }
+
+// Account-based intelligent search
 
 export function intelligentSearch(
     query,
@@ -282,7 +323,13 @@ export function intelligentSearch(
 
         type = "all",
 
-        limit = 50
+        limit = 50,
+
+        getNotes,
+
+        getBookmarks,
+        getChallenges,
+        getRoadmaps
 
     } = options;
 
@@ -304,6 +351,8 @@ export function intelligentSearch(
 
     let items = [];
 
+    // Safely load search resources
+
     function addItems(loader, warning) {
 
         try {
@@ -316,21 +365,30 @@ export function intelligentSearch(
         }
     }
 
+    // Search programming lessons
+
     if (type === "all" || type === "lesson") {
 
         addItems(
+
             getLessonIndex,
+
             "Unable to index lessons."
         );
     }
+
+    // Search code examples
 
     if (type === "code") {
 
         addItems(
 
             () => getLessonIndex().filter(item =>
+
                 item.normalizedContent.includes(text) ||
+
                 words.some(word =>
+
                     item.normalizedContent.includes(word)
                 )
             ),
@@ -338,6 +396,8 @@ export function intelligentSearch(
             "Unable to search code examples."
         );
     }
+
+    // Search current account notes and bookmarks
 
     for (const resourceType of ["note", "bookmark"]) {
 
@@ -349,7 +409,11 @@ export function intelligentSearch(
 
                     type: resourceType,
 
-                    limit: Number.MAX_SAFE_INTEGER
+                    limit: Number.MAX_SAFE_INTEGER,
+
+                    getNotes,
+
+                    getBookmarks
                 });
 
                 warnings.push(...data.warnings);
@@ -360,25 +424,33 @@ export function intelligentSearch(
         }
     }
 
+    // Search coding challenges
+    // Account storage integration connected
+
     if (type === "all" || type === "challenge") {
 
         addItems(
 
-            () => getChallengeItems().map(prepareItem),
+            () => getChallengeItems(getChallenges).map(prepareItem),
 
             "Unable to search coding challenges."
         );
     }
 
+    // Search learning roadmaps
+    // Account storage integration connected
+
     if (type === "all" || type === "roadmap") {
 
         addItems(
 
-            () => getRoadmapItems().map(prepareItem),
+            () => getRoadmapItems(getRoadmaps).map(prepareItem),
 
             "Unable to search learning roadmaps."
         );
     }
+
+    // Filter and rank results
 
     const results = items
 
@@ -394,7 +466,11 @@ export function intelligentSearch(
 
             ...item,
 
-            score: calculateScore(item, text, words)
+            score: calculateScore(
+                item,
+                text,
+                words
+            )
         }))
 
         .filter(item => item.score > 0)
@@ -422,6 +498,8 @@ export function intelligentSearch(
     };
 }
 
+// Smart search suggestions
+
 export function getSmartSuggestions(query) {
 
     const text = normalize(query);
@@ -437,8 +515,11 @@ export function getSmartSuggestions(query) {
             title: item.title,
 
             score: calculateScore(
+
                 item,
+
                 text,
+
                 words
             )
         }))
@@ -451,3 +532,4 @@ export function getSmartSuggestions(query) {
 
     return [...new Set(matches)].slice(0, 6);
 }
+

@@ -1,4 +1,9 @@
-import { useState, useEffect } from "react";
+
+import {
+    useState,
+    useEffect,
+    useCallback
+} from "react";
 
 import {
     BarChart3,
@@ -13,25 +18,38 @@ import {
 } from "lucide-react";
 
 import {
-    getLearningAnalytics
-} from "../services/analyticsEngine";
+    useAnalytics
+} from "../hooks/useAnalytics.js";
 
 import "../styles/analytics.css";
 
-export default function Analytics() {
+export default function ClassicAnalytics() {
+
+    const { getAnalytics } = useAnalytics();
 
     const [data, setData] = useState(null);
+
     const [error, setError] = useState("");
 
-    function refreshAnalytics() {
+    const refreshAnalytics = useCallback(() => {
 
         try {
-            setData(getLearningAnalytics());
+
+            setData(getAnalytics());
+
             setError("");
+
         } catch (err) {
-            setError(err.message);
+
+            setData(null);
+
+            setError(
+                err.message ||
+                "Unable to load learning analytics."
+            );
         }
-    }
+
+    }, [getAnalytics]);
 
     useEffect(() => {
 
@@ -47,52 +65,71 @@ export default function Analytics() {
             refreshAnalytics
         );
 
-    }, []);
+    }, [refreshAnalytics]);
 
     if (!data) {
+
         return (
+
             <div className="analytics-page">
+
                 <h2>Learning Analytics</h2>
-                <p>{error || "Loading analytics..."}</p>
+
+                <p role="status">
+                    {error || "Loading analytics..."}
+                </p>
 
                 <button onClick={refreshAnalytics}>
                     Retry
                 </button>
+
             </div>
         );
     }
 
+    const quizAvailable = data.quizAvailable;
+
     const cards = [
+
         {
             label: "Total Lessons",
             value: data.totalLessons,
             icon: BookOpen,
             color: "#8b5cf6"
         },
+
         {
             label: "Completed Lessons",
             value: data.completedLessons,
             icon: CheckCircle,
             color: "#22c55e"
         },
+
         {
             label: "Quizzes Completed",
-            value: data.quiz.totalQuizzes,
+            value: quizAvailable
+                ? data.quiz.totalQuizzes
+                : "N/A",
             icon: GraduationCap,
             color: "#3b82f6"
         },
+
         {
             label: "Quiz Accuracy",
-            value: `${data.quiz.accuracy}%`,
+            value: quizAvailable
+                ? `${data.quiz.accuracy}%`
+                : "N/A",
             icon: Target,
             color: "#f97316"
         },
+
         {
             label: "Personal Notes",
             value: data.totalNotes,
             icon: NotebookPen,
             color: "#ec4899"
         },
+
         {
             label: "Bookmarks",
             value: data.totalBookmarks,
@@ -101,7 +138,16 @@ export default function Analytics() {
         }
     ];
 
-    const unlocked = data.achievements.filter(
+    const achievements = data.achievements.filter(
+        item => quizAvailable ||
+            ![
+                "first-quiz",
+                "ten-quizzes",
+                "perfect-score"
+            ].includes(item.id)
+    );
+
+    const unlocked = achievements.filter(
         item => item.unlocked
     ).length;
 
@@ -112,6 +158,7 @@ export default function Analytics() {
             <div className="analytics-header">
 
                 <div>
+
                     <h1>
                         <BarChart3 />
                         Learning Analytics
@@ -120,14 +167,17 @@ export default function Analytics() {
                     <p>
                         Track your programming learning journey.
                     </p>
+
                 </div>
 
                 <button
                     className="analytics-refresh"
                     onClick={refreshAnalytics}
                 >
+
                     <RefreshCw size={17} />
                     Refresh
+
                 </button>
 
             </div>
@@ -143,10 +193,12 @@ export default function Analytics() {
                     const Icon = card.icon;
 
                     return (
+
                         <div
                             className="analytics-card"
                             key={card.label}
                         >
+
                             <Icon
                                 size={25}
                                 color={card.color}
@@ -155,6 +207,7 @@ export default function Analytics() {
                             <h2>{card.value}</h2>
 
                             <p>{card.label}</p>
+
                         </div>
                     );
                 })}
@@ -174,12 +227,17 @@ export default function Analytics() {
                                 `${data.overallProgress}%`
                         }}
                     >
+
                         <div>
+
                             <strong>
                                 {data.overallProgress}%
                             </strong>
+
                             <span>Completed</span>
+
                         </div>
+
                     </div>
 
                     <div className="analytics-summary">
@@ -225,7 +283,9 @@ export default function Analytics() {
 
                         <div className="analytics-subject-info">
 
-                            <strong>{subject.name}</strong>
+                            <strong>
+                                {subject.name}
+                            </strong>
 
                             <span>
                                 {subject.completed}/{subject.total}
@@ -256,84 +316,117 @@ export default function Analytics() {
 
                 <h2>Quiz Performance</h2>
 
-                <div className="analytics-quiz-stats">
-
-                    <div>
-                        <strong>
-                            {data.quiz.averageScore}%
-                        </strong>
-                        <p>Average Score</p>
-                    </div>
-
-                    <div>
-                        <strong>
-                            {data.quiz.bestScore}%
-                        </strong>
-                        <p>Best Score</p>
-                    </div>
-
-                    <div>
-                        <strong>
-                            {data.quiz.correctAnswers}
-                        </strong>
-                        <p>Correct Answers</p>
-                    </div>
-
-                    <div>
-                        <strong>
-                            {data.quiz.totalQuestions}
-                        </strong>
-                        <p>Questions Attempted</p>
-                    </div>
-
-                </div>
-
-                <h3>Recent Quiz Scores</h3>
-
-                {data.quiz.recentQuizzes.length === 0 ? (
+                {!quizAvailable ? (
 
                     <p className="analytics-muted">
-                        Complete a quiz to see your performance.
+
+                        Account-based quiz history is not
+                        connected yet. Quiz statistics will
+                        become available after integration.
+
                     </p>
 
                 ) : (
 
-                    <div className="analytics-chart">
+                    <>
 
-                        {data.quiz.recentQuizzes.map(
-                            (quiz, index) => (
+                        <div className="analytics-quiz-stats">
 
-                                <div
-                                    className="analytics-chart-column"
-                                    key={quiz.id}
-                                    title={quiz.subjectName}
-                                >
+                            <div>
 
-                                    <span>
-                                        {quiz.percentage}%
-                                    </span>
+                                <strong>
+                                    {data.quiz.averageScore}%
+                                </strong>
 
-                                    <div className="analytics-bar-area">
+                                <p>Average Score</p>
+
+                            </div>
+
+                            <div>
+
+                                <strong>
+                                    {data.quiz.bestScore}%
+                                </strong>
+
+                                <p>Best Score</p>
+
+                            </div>
+
+                            <div>
+
+                                <strong>
+                                    {data.quiz.correctAnswers}
+                                </strong>
+
+                                <p>Correct Answers</p>
+
+                            </div>
+
+                            <div>
+
+                                <strong>
+                                    {data.quiz.totalQuestions}
+                                </strong>
+
+                                <p>Questions Attempted</p>
+
+                            </div>
+
+                        </div>
+
+                        <h3>Recent Quiz Scores</h3>
+
+                        {data.quiz.recentQuizzes.length === 0 ? (
+
+                            <p className="analytics-muted">
+
+                                Complete a quiz to see
+                                your performance.
+
+                            </p>
+
+                        ) : (
+
+                            <div className="analytics-chart">
+
+                                {data.quiz.recentQuizzes.map(
+                                    (quiz, index) => (
 
                                         <div
-                                            className="analytics-bar"
-                                            style={{
-                                                height:
-                                                    `${quiz.percentage}%`
-                                            }}
-                                        />
+                                            className="analytics-chart-column"
+                                            key={quiz.id}
+                                            title={quiz.subjectName}
+                                        >
 
-                                    </div>
+                                            <span>
+                                                {quiz.percentage}%
+                                            </span>
 
-                                    <small>
-                                        Q{index + 1}
-                                    </small>
+                                            <div className="analytics-bar-area">
 
-                                </div>
-                            )
+                                                <div
+                                                    className="analytics-bar"
+                                                    style={{
+                                                        height:
+                                                            `${quiz.percentage}%`
+                                                    }}
+                                                />
+
+                                            </div>
+
+                                            <small>
+                                                Q{index + 1}
+                                            </small>
+
+                                        </div>
+                                    )
+                                )}
+
+                            </div>
+
                         )}
 
-                    </div>
+                    </>
 
                 )}
 
@@ -347,13 +440,15 @@ export default function Analytics() {
                 </h2>
 
                 <p className="analytics-muted">
-                    {unlocked} of {data.achievements.length}
-                    {" "}achievements unlocked
+
+                    {unlocked} of {achievements.length}
+                    {" "}available achievements unlocked
+
                 </p>
 
                 <div className="analytics-achievements">
 
-                    {data.achievements.map(item => (
+                    {achievements.map(item => (
 
                         <div
                             key={item.id}
@@ -367,7 +462,9 @@ export default function Analytics() {
                         >
 
                             <div className="achievement-icon">
+
                                 {item.icon}
+
                             </div>
 
                             <h3>{item.title}</h3>
@@ -386,9 +483,11 @@ export default function Analytics() {
                             </div>
 
                             <small>
+
                                 {item.unlocked
                                     ? "Unlocked"
                                     : `${item.current}/${item.target}`}
+
                             </small>
 
                         </div>

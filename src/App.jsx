@@ -1,4 +1,5 @@
-﻿import {
+﻿
+import {
   useState,
   useEffect,
   lazy,
@@ -12,7 +13,7 @@ import Header from "./components/Header";
 import Dashboard from "./pages/Dashboard";
 
 import { subjects } from "./data/subjects";
-import { getNoteById } from "./services/notesStorage";
+import { useNotesStorage } from "./hooks/useNotesStorage.js";
 import { useAuth } from "./context/AuthContext.jsx";
 
 import "./styles/dashboard.css";
@@ -20,6 +21,10 @@ import "./styles/dashboard.css";
 // Existing pages
 
 const Profile = lazy(() => import("./pages/Profile"));
+
+const AppearanceSettings = lazy(() =>
+  import("./pages/AppearanceSettings")
+);
 
 const Notebook = lazy(() => import("./pages/Notebook"));
 
@@ -39,11 +44,17 @@ const AITutor = lazy(() => import("./pages/AITutor"));
 
 const AISmartNotes = lazy(() => import("./pages/AISmartNotes"));
 
-const DailyChallenges = lazy(() => import("./pages/DailyChallenges"));
+const DailyChallenges = lazy(() =>
+  import("./pages/DailyChallenges")
+);
 
-const LearningRoadmaps = lazy(() => import("./pages/LearningRoadmaps"));
+const LearningRoadmaps = lazy(() =>
+  import("./pages/LearningRoadmaps")
+);
 
-const AICodeReviewer = lazy(() => import("./pages/AICodeReviewer"));
+const AICodeReviewer = lazy(() =>
+  import("./pages/AICodeReviewer")
+);
 
 // Authentication pages
 
@@ -51,27 +62,33 @@ const Login = lazy(() => import("./pages/Login"));
 
 const Register = lazy(() => import("./pages/Register"));
 
-const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ForgotPassword = lazy(() =>
+  import("./pages/ForgotPassword")
+);
 
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const ResetPassword = lazy(() =>
+  import("./pages/ResetPassword")
+);
 
+// Loading component
 
 function PageLoader({ title }) {
   return (
     <div className="notebook-loading">
-
       <div className="loading-spinner" />
 
       <h2>Loading {title}</h2>
 
       <p>Preparing your workspace...</p>
-
     </div>
   );
 }
 
+// Main application
 
 export default function App() {
+
+  const { getNoteById } = useNotesStorage();
 
   const {
     isDesktop,
@@ -116,7 +133,6 @@ export default function App() {
   const [searchVersion, setSearchVersion] =
     useState(0);
 
-
   // Password recovery navigation
 
   useEffect(() => {
@@ -126,7 +142,6 @@ export default function App() {
     }
 
   }, [isDesktop, passwordRecovery]);
-
 
   // Global search shortcut
 
@@ -173,12 +188,10 @@ export default function App() {
 
   }, [search, authPage, passwordRecovery]);
 
-
   // Authentication navigation
+  // Supports both desktop and web
 
   function navigateAuth(page) {
-
-    if (isDesktop) return;
 
     if (
       document.querySelector(".note-editor-overlay")
@@ -198,9 +211,16 @@ export default function App() {
       page !== "reset-password"
     ) return;
 
+    // Password reset links are handled on the website.
+
+    if (
+      isDesktop &&
+      page === "reset-password" &&
+      !passwordRecovery
+    ) return;
+
     setAuthPage(page);
   }
-
 
   // Return to learning workspace
 
@@ -208,20 +228,23 @@ export default function App() {
 
     if (passwordRecovery) return;
 
-    const url = new URL(window.location.href);
+    if (!isDesktop) {
 
-    url.searchParams.delete("auth");
+      const url = new URL(window.location.href);
 
-    window.history.replaceState(
-      null,
-      "",
-      url.pathname + url.search + url.hash
-    );
+      url.searchParams.delete("auth");
+
+      window.history.replaceState(
+        null,
+        "",
+        url.pathname + url.search + url.hash
+      );
+    }
 
     setAuthPage(null);
+
     setActivePage("Dashboard");
   }
-
 
   // Open programming subject
 
@@ -233,7 +256,6 @@ export default function App() {
 
     setActivePage("Subject");
   }
-
 
   // Return to library
 
@@ -247,7 +269,6 @@ export default function App() {
 
     setActivePage("Library");
   }
-
 
   // Page navigation
 
@@ -263,7 +284,6 @@ export default function App() {
 
     setActivePage(page);
   }
-
 
   // Open bookmarked lesson
 
@@ -288,7 +308,6 @@ export default function App() {
 
     setActivePage("Subject");
   }
-
 
   // Open global search result
 
@@ -315,7 +334,6 @@ export default function App() {
     openBookmarkedLesson(result);
   }
 
-
   // Global search
 
   function openGlobalSearch() {
@@ -333,14 +351,13 @@ export default function App() {
     setActivePage("Global Search");
   }
 
-
   // Authentication screen
 
   const currentAuthPage = passwordRecovery
     ? "reset-password"
     : authPage;
 
-  if (!isDesktop && currentAuthPage) {
+  if (currentAuthPage) {
 
     return (
 
@@ -388,7 +405,6 @@ export default function App() {
     );
   }
 
-
   // Main CodeBook application
 
   return (
@@ -433,7 +449,6 @@ export default function App() {
 
         )}
 
-
         {/* Connection Status */}
 
         <div className="cb-connection-container">
@@ -441,7 +456,6 @@ export default function App() {
           <ConnectionStatus />
 
         </div>
-
 
         {/* Header */}
 
@@ -454,7 +468,6 @@ export default function App() {
           setSelectedSubject={setSelectedSubject}
           onAuthNavigate={navigateAuth}
         />
-
 
         {/* Global Search Button */}
 
@@ -473,7 +486,6 @@ export default function App() {
 
         </div>
 
-
         {/* Dashboard */}
 
         {activePage === "Dashboard" && (
@@ -484,7 +496,6 @@ export default function App() {
           />
 
         )}
-
 
         {/* Programming Library */}
 
@@ -497,7 +508,6 @@ export default function App() {
           />
 
         )}
-
 
         {/* Programming Notebook */}
 
@@ -519,7 +529,6 @@ export default function App() {
 
         )}
 
-
         {/* Personal Notes */}
 
         {activePage === "My Notes" && (
@@ -537,7 +546,6 @@ export default function App() {
 
         )}
 
-
         {/* Bookmarks */}
 
         {activePage === "Bookmarks" && (
@@ -554,7 +562,6 @@ export default function App() {
           </Suspense>
 
         )}
-
 
         {/* Global Search */}
 
@@ -574,7 +581,6 @@ export default function App() {
 
         )}
 
-
         {/* Quiz and Practice */}
 
         {activePage === "Quiz & Practice" && (
@@ -588,7 +594,6 @@ export default function App() {
           </Suspense>
 
         )}
-
 
         {/* Learning Analytics */}
 
@@ -604,7 +609,6 @@ export default function App() {
 
         )}
 
-
         {/* AI Assistant */}
 
         {activePage === "AI Assistant" && (
@@ -618,7 +622,6 @@ export default function App() {
           </Suspense>
 
         )}
-
 
         {/* AI Tutor */}
 
@@ -634,7 +637,6 @@ export default function App() {
 
         )}
 
-
         {/* AI Code Reviewer */}
 
         {activePage === "AI Code Reviewer" && (
@@ -648,7 +650,6 @@ export default function App() {
           </Suspense>
 
         )}
-
 
         {/* Learning Roadmaps */}
 
@@ -664,13 +665,14 @@ export default function App() {
 
         )}
 
-
         {/* Daily Coding Challenges */}
 
         {activePage === "Daily Coding Challenges" && (
 
           <Suspense
-            fallback={<PageLoader title="Daily Coding Challenges" />}
+            fallback={
+              <PageLoader title="Daily Coding Challenges" />
+            }
           >
 
             <DailyChallenges />
@@ -678,7 +680,6 @@ export default function App() {
           </Suspense>
 
         )}
-
 
         {/* AI Smart Notes */}
 
@@ -694,7 +695,6 @@ export default function App() {
 
         )}
 
-
         {/* My Profile */}
 
         {activePage === "My Profile" && (
@@ -709,7 +709,6 @@ export default function App() {
 
         )}
 
-
         {/* Settings */}
 
         {activePage === "Settings" && (
@@ -718,6 +717,19 @@ export default function App() {
 
         )}
 
+        {/* Appearance Settings */}
+
+        {activePage === "Appearance Settings" && (
+
+          <Suspense
+            fallback={<PageLoader title="Appearance Settings" />}
+          >
+
+            <AppearanceSettings />
+
+          </Suspense>
+
+        )}
 
         {/* Upcoming Features */}
 
@@ -737,6 +749,7 @@ export default function App() {
           "Learning Roadmaps",
           "AI Code Reviewer",
           "My Profile",
+          "Appearance Settings",
           "Settings",
         ].includes(activePage) && (
 

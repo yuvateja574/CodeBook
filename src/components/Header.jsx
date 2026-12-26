@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 
 import {
@@ -23,6 +24,7 @@ export default function Header({
 }) {
   const {
     user,
+    configured,
     isDesktop,
     isAuthenticated,
     loading,
@@ -78,10 +80,13 @@ export default function Header({
 
         <div className="header-label">
           <BookOpen size={19} />
-          Learning Workspace
+
+          {isDesktop && !isAuthenticated
+            ? "Offline Workspace"
+            : "Learning Workspace"}
         </div>
 
-        {!isDesktop && !loading && (
+        {configured && !loading && (
           <>
             {isAuthenticated ? (
               <div className="header-user">
@@ -100,7 +105,9 @@ export default function Header({
                 >
                   <LogOut size={17} />
 
-                  {signingOut ? "Signing out..." : "Logout"}
+                  {signingOut
+                    ? "Signing out..."
+                    : "Logout"}
                 </button>
 
               </div>
@@ -117,7 +124,10 @@ export default function Header({
         )}
 
         {error && (
-          <span className="header-auth-error" role="alert">
+          <span
+            className="header-auth-error"
+            role="alert"
+          >
             {error}
           </span>
         )}

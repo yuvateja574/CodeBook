@@ -28,9 +28,8 @@ import {
 import ChatMessage from "../components/ai/ChatMessage";
 
 import {
-    getNotes,
-    createNote
-} from "../services/notesStorage";
+    useNotesStorage
+} from "../hooks/useNotesStorage.js";
 
 import {
     smartNoteSubjects,
@@ -58,6 +57,11 @@ const typeIcons = {
 };
 
 export default function AISmartNotes() {
+
+    const {
+        getNotes,
+        createNote
+    } = useNotesStorage();
 
     const [subject, setSubject] =
         useState("Python");

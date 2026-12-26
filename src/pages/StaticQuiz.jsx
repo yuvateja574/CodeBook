@@ -1,4 +1,4 @@
-import {
+﻿import {
     useState,
     useEffect,
     useRef,
@@ -28,16 +28,19 @@ import {
     evaluateQuiz
 } from "../services/quizEngine";
 
-import {
-    getQuizHistory,
-    saveQuizResult,
-    deleteQuizResult,
-    clearQuizHistory
-} from "../services/quizStorage";
+import { useQuizStorage } from "../hooks/useQuizStorage.js";
 
 import "../styles/quiz.css";
 
 export default function Quiz() {
+
+    const {
+        getQuizHistory,
+        saveQuizResult,
+        deleteQuizResult,
+        clearQuizHistory
+    } = useQuizStorage();
+
 
     const [screen, setScreen] =
         useState("setup");
@@ -180,7 +183,7 @@ export default function Quiz() {
 
         }
 
-    }, [questions, answers, settings]);
+    }, [questions, answers, settings, saveQuizResult, getQuizHistory]);
 
     // Quiz countdown
     useEffect(() => {

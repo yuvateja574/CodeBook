@@ -1,3 +1,4 @@
+﻿import { useEditorPreferences } from "../hooks/useEditorPreferences.js";
 
 import {
     useState,
@@ -37,19 +38,20 @@ import {
 
 } from "../services/challengeService";
 
-import {
-
-    getChallenges,
-    saveChallenge,
-    deleteChallenge,
-    getDailyChallenge,
-    getChallengeStats
-
-} from "../services/challengeStorage";
+import { useChallengeStorage } from "../hooks/useChallengeStorage.js";
 
 import "../styles/daily-challenges.css";
 
 export default function DailyChallenges() {
+    const { editorStyle, wordWrap } = useEditorPreferences();
+
+    const {
+        getChallenges,
+        saveChallenge,
+        deleteChallenge,
+        getDailyChallenge,
+        getChallengeStats
+    } = useChallengeStorage();
 
     const [language, setLanguage] =
         useState("Python");
@@ -1062,9 +1064,10 @@ export default function DailyChallenges() {
 
                                 <textarea
                                     className="dc-editor"
+                                    style={editorStyle}
                                     aria-label="Your solution"
                                     spellCheck={false}
-                                    wrap="off"
+                                    wrap={wordWrap ? "soft" : "off"}
                                     maxLength={8000}
                                     disabled={loading}
                                     value={active.userCode}
@@ -1262,3 +1265,5 @@ export default function DailyChallenges() {
         </div>
     );
 }
+
+

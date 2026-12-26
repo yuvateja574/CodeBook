@@ -1,4 +1,4 @@
-
+﻿
 import {
     useState,
     useEffect,
@@ -29,12 +29,7 @@ import {
     tutorStyles
 } from "../services/aiTutorService";
 
-import {
-    getTutorSessions,
-    createTutorSession,
-    saveTutorSession,
-    deleteTutorSession
-} from "../services/tutorStorage";
+import { useTutorStorage } from "../hooks/useTutorStorage.js";
 
 import "../styles/ai-tutor.css";
 
@@ -76,6 +71,13 @@ const actionMessages = {
 };
 
 export default function AITutor() {
+
+    const {
+        getTutorSessions,
+        createTutorSession,
+        saveTutorSession,
+        deleteTutorSession
+    } = useTutorStorage();
 
     const [subject, setSubject] = useState("Python");
 
@@ -275,11 +277,7 @@ export default function AITutor() {
 
             if (!mounted.current) return;
 
-            setSession(
-                action === "start"
-                    ? null
-                    : previousSession
-            );
+            setSession(previousSession);
 
             if (action === "answer") {
                 setInput(message);
@@ -308,27 +306,48 @@ export default function AITutor() {
         }
     }
 
-    function startLearning() {
+    
+function startLearning() {
 
-        if (!topic.trim() || controller.current) {
-            return;
-        }
+    if (!topic.trim() || controller.current) {
+        return;
+    }
 
-        const configuration = {
-            subject,
-            topic: topic.trim(),
-            level,
-            style
-        };
+    const configuration = {
+        subject,
+        topic: topic.trim(),
+        level,
+        style
+    };
+
+    try {
 
         const newSession =
             createTutorSession(configuration);
+
+        // Save before requesting an AI response
+        const updatedSessions =
+            saveTutorSession(newSession);
+
+        setSessions(updatedSessions);
+
+        setSession(newSession);
+
+        setError("");
 
         generateResponse(
             newSession,
             "start"
         );
+
+    } catch (err) {
+
+        setError(
+            err.message || "Unable to create learning session."
+        );
     }
+}
+
 
     function sendAnswer(event) {
 
@@ -716,6 +735,23 @@ export default function AITutor() {
 
                         <div className="tutor-actions">
 
+{session.messages.length === 0 && (
+
+    <button
+        disabled={loading}
+        onClick={() =>
+            generateResponse(session, "start")
+        }
+    >
+        <Sparkles size={16} />
+
+        Retry Learning
+
+    </button>
+
+)}
+
+
                             {quickActions.map(item => {
 
                                 const Icon = item.icon;
@@ -817,3 +853,4 @@ export default function AITutor() {
         </div>
     );
 }
+

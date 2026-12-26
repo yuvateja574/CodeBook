@@ -63,3 +63,6 @@ performance-backup-*/
 
 dist-web/
 !/.env.web
+# Temporary development exports
+/*_Source.txt
+/CodeBook_Test_Results.txt

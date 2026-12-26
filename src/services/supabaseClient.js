@@ -1,31 +1,60 @@
+
 import { createClient } from "@supabase/supabase-js";
 
+import {
+    desktopAuthStorage
+} from "./desktopAuthStorage.js";
+
 const supabaseUrl =
-  import.meta.env.VITE_SUPABASE_URL;
+    import.meta.env.VITE_SUPABASE_URL;
 
 const supabaseKey =
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-export const isSupabaseConfigured = Boolean(
-  supabaseUrl && supabaseKey
+const isDesktop = Boolean(
+    window.codebookDesktop?.isDesktop
 );
 
+export const isSupabaseConfigured = Boolean(
+    supabaseUrl && supabaseKey
+);
+
+const authOptions = {
+
+    persistSession: true,
+
+    autoRefreshToken: true,
+
+    detectSessionInUrl: !isDesktop,
+
+    ...(isDesktop
+        ? {
+            storage: desktopAuthStorage,
+            flowType: "implicit"
+        }
+        : {})
+};
+
 export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-      },
-    })
-  : null;
+
+    ? createClient(
+        supabaseUrl,
+        supabaseKey,
+        {
+            auth: authOptions
+        }
+    )
+
+    : null;
 
 export function getSupabase() {
-  if (!supabase) {
-    throw new Error(
-      "CodeBook cloud authentication is not configured."
-    );
-  }
 
-  return supabase;
+    if (!supabase) {
+
+        throw new Error(
+            "CodeBook cloud authentication is not configured."
+        );
+    }
+
+    return supabase;
 }
