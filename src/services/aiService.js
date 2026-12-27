@@ -1,12 +1,17 @@
+import {
+    isCloudConfigured,
+    checkCloudHealth,
+    openCloudAIStream
+} from "./cloudService.js";
+
 const WEB_BETA =
     import.meta.env.VITE_CODEBOOK_WEB_BETA === "true";
 
 export function isAIAvailable() {
-    return Boolean(window.codebookDesktop?.isDesktop)
-        || !WEB_BETA;
+    return Boolean(window.codebookDesktop?.isDesktop) || (!WEB_BETA && isCloudConfigured());
 }
 
-const API = "/api/codebook";
+
 
 export async function checkAIHealth() {
 
@@ -14,7 +19,7 @@ export async function checkAIHealth() {
         return {
             status: "offline",
             api_configured: false,
-            message: "AI features are coming soon to CodeBook Web."
+            message: "External AI generation is unavailable in this release."
         };
     }
 
@@ -25,15 +30,19 @@ export async function checkAIHealth() {
     }
 
     // Browser mode
-    const response = await fetch(`${API}/health`, {
-        signal: AbortSignal.timeout(5000)
-    });
+    const health = await checkCloudHealth();
 
-    if (!response.ok) {
-        throw new Error("AI backend unavailable.");
-    }
+    return {
+        ...health,
+        api_configured:
+            health.status === "online" &&
+            health.streaming === true &&
+            health.ai_enabled === true,
 
-    return response.json();
+        message: health.ai_enabled
+            ? "Cloud AI enabled."
+            : "Cloud AI is currently disabled."
+    };
 }
 
 export async function streamAI({
@@ -55,7 +64,7 @@ export async function streamAI({
 
     if (!isAIAvailable()) {
         throw new Error(
-            "AI features are coming soon to CodeBook Web. Please use the desktop application."
+            "External AI generation is unavailable in this release."
         );
     }
 
@@ -125,22 +134,10 @@ export async function streamAI({
     }
 
     // Browser streaming mode
-    const response = await fetch(`${API}/chat/stream`, {
-
-        method: "POST",
-
-        headers: {
-            "Content-Type": "application/json"
-        },
-
-        body: JSON.stringify(payload),
-
+    const response = await openCloudAIStream(
+        payload,
         signal
-    });
-
-    if (!response.ok || !response.body) {
-        throw new Error("AI backend unavailable.");
-    }
+    );
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
@@ -215,4 +212,3 @@ export async function streamAI({
         reader.releaseLock();
     }
 }
-

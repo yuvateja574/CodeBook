@@ -1,4 +1,4 @@
-﻿
+
 import {
   useState,
   useEffect,
@@ -37,6 +37,8 @@ const GlobalSearch = lazy(() => import("./pages/GlobalSearch"));
 const Quiz = lazy(() => import("./pages/Quiz"));
 
 const Analytics = lazy(() => import("./pages/Analytics"));
+
+const StudyAssistant = lazy(() => import("./pages/StudyAssistant"));
 
 const AIAssistant = lazy(() => import("./pages/AIAssistant"));
 
@@ -116,7 +118,56 @@ export default function App() {
   const [search, setSearch] = useState("");
 
   const [sidebarOpen, setSidebarOpen] =
-    useState(true);
+    useState(() =>
+        !window.matchMedia("(max-width: 767px)").matches
+    );
+
+  useEffect(() => {
+
+    const media = window.matchMedia(
+        "(max-width: 767px)"
+    );
+
+    function handleResize(event) {
+
+        setSidebarOpen(!event.matches);
+    }
+
+    function handleKeyDown(event) {
+
+        if (
+            event.key === "Escape" &&
+            media.matches
+        ) {
+
+            setSidebarOpen(false);
+        }
+    }
+
+    media.addEventListener(
+        "change",
+        handleResize
+    );
+
+    window.addEventListener(
+        "keydown",
+        handleKeyDown
+    );
+
+    return () => {
+
+        media.removeEventListener(
+            "change",
+            handleResize
+        );
+
+        window.removeEventListener(
+            "keydown",
+            handleKeyDown
+        );
+    };
+
+  }, []);
 
   const [selectedSubject, setSelectedSubject] =
     useState(null);
@@ -413,6 +464,17 @@ export default function App() {
 
       {sidebarOpen && (
 
+        <button
+          type="button"
+          className="cb-mobile-sidebar-backdrop"
+          aria-label="Close navigation"
+          onClick={() => setSidebarOpen(false)}
+        />
+
+      )}
+
+      {sidebarOpen && (
+
         <Sidebar
           activePage={activePage}
           setActivePage={navigatePage}
@@ -423,6 +485,8 @@ export default function App() {
       )}
 
       <main className="main-content">
+
+
 
         {/* Web Beta Banner */}
 
@@ -442,8 +506,8 @@ export default function App() {
 
             CodeBook Web v1.0 Beta -
             Programming lessons and practice are available.
-            Online AI features are coming soon.
-            Your learning data is stored in this browser.
+            Account-based cloud synchronization is available.
+            Learning data can be stored locally and synchronized with your account.
 
           </div>
 
@@ -623,12 +687,26 @@ export default function App() {
 
         )}
 
-        {/* AI Tutor */}
+        {/* Study Assistant */}
 
-        {activePage === "AI Tutor" && (
+        {["Study Assistant"].includes(activePage) && (
 
           <Suspense
-            fallback={<PageLoader title="AI Tutor" />}
+            fallback={<PageLoader title="Study Assistant" />}
+          >
+
+            <StudyAssistant />
+
+          </Suspense>
+
+        )}
+
+        {/* AI Tutor */}
+
+        {["AI Tutor", "Programming Tutor"].includes(activePage) && (
+
+          <Suspense
+            fallback={<PageLoader title="Programming Tutor" />}
           >
 
             <AITutor />
@@ -639,10 +717,10 @@ export default function App() {
 
         {/* AI Code Reviewer */}
 
-        {activePage === "AI Code Reviewer" && (
+        {["AI Code Reviewer", "Code Reviewer"].includes(activePage) && (
 
           <Suspense
-            fallback={<PageLoader title="AI Code Reviewer" />}
+            fallback={<PageLoader title="Code Reviewer" />}
           >
 
             <AICodeReviewer />
@@ -683,10 +761,10 @@ export default function App() {
 
         {/* AI Smart Notes */}
 
-        {activePage === "AI Smart Notes" && (
+        {["AI Smart Notes", "Smart Notes"].includes(activePage) && (
 
           <Suspense
-            fallback={<PageLoader title="AI Smart Notes" />}
+            fallback={<PageLoader title="Smart Notes" />}
           >
 
             <AISmartNotes />
@@ -742,12 +820,12 @@ export default function App() {
           "Global Search",
           "Quiz & Practice",
           "Learning Analytics",
-          "AI Assistant",
-          "AI Tutor",
-          "AI Smart Notes",
+          "Study Assistant", "AI Assistant",
+          "Programming Tutor",
+          "Smart Notes",
           "Daily Coding Challenges",
           "Learning Roadmaps",
-          "AI Code Reviewer",
+          "Code Reviewer",
           "My Profile",
           "Appearance Settings",
           "Settings",

@@ -17,6 +17,7 @@ import {
 import { subjects } from "../data/subjects";
 
 const pagePreloads = {
+    "AI Assistant": () => import("../pages/AIAssistant"),
     "Study Assistant": () => import("../pages/StudyAssistant"),
     "Programming Tutor": () => import("../pages/AITutor"),
     "Code Reviewer": () => import("../pages/AICodeReviewer"),
@@ -53,6 +54,11 @@ const navigationItems = [
     {
         name: "Learning Analytics",
         icon: BarChart3
+    },
+
+    {
+        name: "AI Assistant",
+        icon: Bot
     },
 
     {
