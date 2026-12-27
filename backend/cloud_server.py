@@ -50,6 +50,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "https://code-book-phi.vercel.app",
+        "https://code-book-mqj7.vercel.app",
         "http://localhost:5173",
         "http://127.0.0.1:5173"
     ],
