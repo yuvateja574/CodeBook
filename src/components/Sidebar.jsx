@@ -15,6 +15,13 @@ import {
 
 import { subjects } from "../data/subjects";
 
+const pagePreloads = {
+    "Study Assistant": () => import("../pages/StudyAssistant"),
+    "Programming Tutor": () => import("../pages/AITutor"),
+    "Code Reviewer": () => import("../pages/AICodeReviewer"),
+    "Smart Notes": () => import("../pages/AISmartNotes")
+};
+
 const navigationItems = [
 
     {
@@ -48,17 +55,17 @@ const navigationItems = [
     },
 
     {
-        name: "AI Assistant",
+        name: "Study Assistant",
         icon: Bot
     },
 
     {
-        name: "AI Tutor",
+        name: "Programming Tutor",
         icon: GraduationCap
     },
 
     {
-        name: "AI Code Reviewer",
+        name: "Code Reviewer",
         icon: Bot
     },
 
@@ -73,7 +80,7 @@ const navigationItems = [
     },
 
     {
-        name: "AI Smart Notes",
+        name: "Smart Notes",
         icon: NotebookPen
     },
 
@@ -104,6 +111,15 @@ export default function Sidebar({
 
         setSelectedSubject(null);
         setActivePage(page);
+
+        if (
+            window.matchMedia(
+                "(max-width: 767px)"
+            ).matches
+        ) {
+
+            setSidebarOpen(false);
+        }
     }
 
     function handleSubject(subject) {
@@ -114,11 +130,20 @@ export default function Sidebar({
 
         setSelectedSubject(subject);
         setActivePage("Subject");
+
+        if (
+            window.matchMedia(
+                "(max-width: 767px)"
+            ).matches
+        ) {
+
+            setSidebarOpen(false);
+        }
     }
 
     return (
 
-        <aside className="sidebar">
+        <aside className="sidebar" id="codebook-sidebar" aria-label="Main navigation">
 
             <div className="brand">
 
@@ -161,6 +186,12 @@ export default function Sidebar({
                                     ? "active"
                                     : ""
                             }`}
+                            onMouseEnter={() =>
+                                pagePreloads[item.name]?.()
+                            }
+                            onFocus={() =>
+                                pagePreloads[item.name]?.()
+                            }
                             onClick={() =>
                                 handleNavigation(item.name)
                             }
