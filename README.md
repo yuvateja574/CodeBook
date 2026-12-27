@@ -5,6 +5,8 @@ CodeBook is a programming notebook and AI-powered
 learning application built using React, Electron,
 FastAPI and Gemini AI.
 
+**Live application:** [CodeBook on Vercel](https://code-book-mqj7.vercel.app/)
+
 ## Features
 
 - Programming library with 12 subjects
