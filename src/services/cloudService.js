@@ -1,4 +1,4 @@
-import { getAccessToken } from "./authService.js";
+﻿import { getAccessToken } from "./authService.js";
 
 const CLOUD_API = (
     import.meta.env.VITE_CODEBOOK_CLOUD_API_URL || ""
@@ -70,7 +70,7 @@ export async function checkCloudHealth() {
             method: "GET",
             credentials: "omit",
             cache: "no-store",
-            signal: AbortSignal.timeout(60000)
+            signal: AbortSignal.timeout(8000)
         }
     );
 
@@ -108,6 +108,71 @@ export async function verifyCloudUser() {
             headers,
             credentials: "omit",
             cache: "no-store",
+            signal: AbortSignal.timeout(60000)
+        }
+    );
+
+    checkResponse(response);
+
+    return response.json();
+}
+
+// Authenticated cloud AI streaming
+export async function openCloudAIStream(payload, signal) {
+
+    signal?.throwIfAborted();
+
+    const headers = await getCloudHeaders();
+
+    signal?.throwIfAborted();
+
+    const response = await fetch(
+        `${getCloudAPI()}/chat/stream`,
+        {
+            method: "POST",
+            headers,
+            credentials: "omit",
+            cache: "no-store",
+            redirect: "error",
+            body: JSON.stringify(payload),
+            signal
+        }
+    );
+
+    checkResponse(response);
+
+    if (
+        !response.body ||
+        !response.headers.get("content-type")
+            ?.toLowerCase()
+            .includes("application/x-ndjson")
+    ) {
+        try {
+            await response.body?.cancel();
+        } catch {}
+
+        throw new Error(
+            "Invalid cloud streaming response."
+        );
+    }
+
+    return response;
+}
+
+
+// Check authenticated quota database connectivity
+export async function checkCloudDatabase() {
+
+    const headers = await getCloudHeaders();
+
+    const response = await fetch(
+        `${getCloudAPI()}/health/database`,
+        {
+            method: "GET",
+            headers,
+            credentials: "omit",
+            cache: "no-store",
+            redirect: "error",
             signal: AbortSignal.timeout(60000)
         }
     );
