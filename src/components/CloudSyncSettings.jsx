@@ -16,6 +16,10 @@ import {
     GraduationCap
 } from "lucide-react";
 
+import ManualNotesSync from "./ManualNotesSync.jsx";
+import ManualBookmarksSync from "./ManualBookmarksSync.jsx";
+import ManualProgressSync from "./ManualProgressSync.jsx";
+
 import {
     useAuth
 } from "../context/AuthContext.jsx";
@@ -57,7 +61,6 @@ export default function CloudSyncSettings({
 
         isAuthenticated,
 
-        isDesktop,
 
         configured,
 
@@ -179,7 +182,6 @@ export default function CloudSyncSettings({
 
         configured &&
         isAuthenticated &&
-        !isDesktop &&
         !passwordRecovery &&
         syncService.isSyncAvailable();
 
@@ -292,18 +294,14 @@ export default function CloudSyncSettings({
 
             {renderRow(
                 "Synchronization Mode",
-                "Read-only"
+                "Manual notes, bookmarks & progress / read-only preview"
             )}
 
             {!available && (
 
                 <div className="cb-settings-notice">
 
-                    {isDesktop
-
-                        ? "Desktop data remains local."
-
-                        : !configured
+                    {!configured
 
                             ? "Cloud authentication is not configured."
 
@@ -518,12 +516,51 @@ export default function CloudSyncSettings({
                 </>
             )}
 
+            <ManualNotesSync
+                syncService={syncService}
+                available={available}
+                online={online}
+                disabled={disabled}
+                onChanged={() => {
+                    requestId.current += 1;
+                    running.current = false;
+                    setLoading(false);
+                    setPreview(null);
+                }}
+            />
+
+            <ManualBookmarksSync
+                syncService={syncService}
+                available={available}
+                online={online}
+                disabled={disabled}
+                onChanged={() => {
+                    requestId.current += 1;
+                    running.current = false;
+                    setLoading(false);
+                    setPreview(null);
+                }}
+            />
+
+            <ManualProgressSync
+                syncService={syncService}
+                available={available}
+                online={online}
+                disabled={disabled}
+                onChanged={() => {
+                    requestId.current += 1;
+                    running.current = false;
+                    setLoading(false);
+                    setPreview(null);
+                }}
+            />
+
             <div className="cb-settings-notice">
 
                 <ShieldCheck size={18} />
 
-                No learning records are uploaded,
-                overwritten or deleted.
+                Refresh Sync Preview does not change records.
+                Manual transfer controls sync only reviewed missing notes, bookmarks and completed lessons.
 
                 <p>
 

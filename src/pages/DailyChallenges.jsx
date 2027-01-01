@@ -1,4 +1,4 @@
-﻿import { useEditorPreferences } from "../hooks/useEditorPreferences.js";
+import { useEditorPreferences } from "../hooks/useEditorPreferences.js";
 
 import {
     useState,
@@ -615,7 +615,7 @@ export default function DailyChallenges() {
                         {stats.attempts}
                     </strong>
 
-                    <span>AI Reviews</span>
+                    <span>Code Reviews</span>
 
                 </div>
 
@@ -1239,7 +1239,7 @@ export default function DailyChallenges() {
 
                                 <p className="dc-muted">
 
-                                    AI reviews are not executed
+                                    Reviews do not execute code
                                     test results. Test your code
                                     independently before marking
                                     it complete.

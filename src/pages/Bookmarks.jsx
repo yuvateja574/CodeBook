@@ -1,5 +1,6 @@
+import BookmarkTitleEditor from "../components/BookmarkTitleEditor.jsx";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import {
     Bookmark,
@@ -57,6 +58,21 @@ export default function Bookmarks({
     const [sortBy, setSortBy] = useState("newest");
 
     const [error, setError] = useState(initial.error);
+
+    useEffect(() => {
+        function refresh() {
+            try {
+                setBookmarks(getBookmarks());
+            } catch (e) {
+                setError(e.message || "Unable to refresh bookmarks.");
+            }
+        }
+
+        window.addEventListener("codebook:bookmarks-updated", refresh);
+
+        return () =>
+            window.removeEventListener("codebook:bookmarks-updated", refresh);
+    }, [getBookmarks]);
 
     // Get bookmarked subjects
 
@@ -349,17 +365,18 @@ export default function Bookmarks({
 
                     {filteredBookmarks.map(item => (
 
-                        <BookmarkCard
+                        <div key={item.id} style={{ minWidth: 0 }}>
+                            <BookmarkCard
+                                bookmark={item}
+                                onOpen={handleOpen}
+                                onRemove={handleRemove}
+                            />
 
-                            key={item.id}
-
-                            bookmark={item}
-
-                            onOpen={handleOpen}
-
-                            onRemove={handleRemove}
-
-                        />
+                            <BookmarkTitleEditor
+                                bookmark={item}
+                                onSaved={setBookmarks}
+                            />
+                        </div>
 
                     ))}
 

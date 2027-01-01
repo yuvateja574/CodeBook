@@ -1,0 +1,34 @@
+.cb-lang-practice {
+    padding: 24px;
+    min-width: 0;
+    color: #e7eaf4;
+}
+.cb-lang-practice h1 { font-size: 28px; margin-bottom: 8px; }
+.cb-lang-practice header p, .cb-lang-note, .cb-lang-local small { color: #94a3b8; line-height: 1.6; }
+.cb-lang-toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0; align-items: center; }
+.cb-lang-toolbar button, .cb-lang-toolbar select {
+    color: #dce2f3; background: #1b2233; border: 1px solid #30394d;
+    border-radius: 9px; padding: 12px 16px; font: inherit; cursor: pointer;
+}
+.cb-lang-toolbar .cb-lang-primary { background: #7049d2; color: #fff; border-color: #865bec; }
+.cb-lang-toolbar button:disabled, .cb-lang-toolbar select:disabled { opacity: .45; cursor: not-allowed; }
+.cb-lang-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 18px; }
+.cb-lang-panel { background: #111827; border: 1px solid #30394d; border-radius: 14px; overflow: hidden; min-width: 0; }
+.cb-lang-label { padding: 15px 16px; background: #1b2233; color: #c4b5fd; font-weight: 600; }
+.cb-lang-editor, .cb-lang-output {
+    display: block; margin: 0; padding: 18px; width: 100%; min-height: 360px;
+    box-sizing: border-box; overflow: auto; background: #0c1220;
+    font: 14px/1.7 Consolas, monospace; border: 0; color: #e5e7eb;
+}
+.cb-lang-editor { height: 400px; resize: vertical; }
+.cb-lang-output { color: #86efac; height: 400px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cb-lang-local, .cb-lang-input { padding: 16px; line-height: 1.6; }
+.cb-lang-local pre { padding: 16px; background: #0c1220; color: #c4b5fd; white-space: pre-wrap; margin: 12px 0; overflow-wrap: anywhere; border-radius: 8px; }
+.cb-lang-input textarea { width: 100%; margin-top: 8px; min-height: 80px; border: 1px solid #30394d; border-radius: 8px; background: #0c1220; color: #e5e7eb; padding: 10px; font: 14px Consolas, monospace; box-sizing: border-box; }
+.cb-lang-status { background: #1b2233; padding: 12px 16px; border-radius: 9px; color: #c4b5fd; margin: 16px 0; }
+.cb-lang-note { font-size: 13px; }
+@media (max-width: 850px) {
+    .cb-lang-practice { padding: 14px; }
+    .cb-lang-grid { grid-template-columns: minmax(0,1fr); }
+    .cb-lang-editor, .cb-lang-output { height: 300px; min-height: 300px; }
+}

@@ -11,13 +11,17 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
     "highlight.js": "^11.13.0",
+    "js-interpreter": "6.0.2",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
+    "jszip": "^3.10.1",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "skulpt": "1.2.0",
+    "sql.js": "1.13.0"
   },
   "name": "codebook",
   "version": "1.0.0",

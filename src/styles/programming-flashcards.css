@@ -1,0 +1,69 @@
+.cb-flashcards{--fc-bg:var(--card-bg,#131a29);--fc-field:#0f1521;--fc-border:#30394b;--fc-text:#e8eaf4;--fc-muted:#a6b3c9;--fc-accent:#b9a2ff;--fc-primary:#7049d2;color:var(--fc-text);padding:24px;min-width:0}
+.cb-flashcards *{box-sizing:border-box}
+.cb-fc-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.cb-fc-header h1{font-size:clamp(22px,3vw,30px);margin:0 0 6px;line-height:1.25}
+.cb-fc-header p,.cb-fc-start p,.cb-fc-hint,.cb-fc-footnote,.cb-fc-reveal p{color:var(--fc-muted);line-height:1.6}
+.cb-flashcards button,.cb-flashcards input,.cb-flashcards textarea,.cb-flashcards select{font:inherit;color:var(--fc-text);border:1px solid var(--fc-border);border-radius:9px;background:var(--fc-field);padding:10px 13px;min-width:0}
+.cb-flashcards button{cursor:pointer;line-height:1.4}
+.cb-flashcards button:disabled{opacity:.5;cursor:not-allowed}
+.cb-flashcards button:focus-visible,.cb-flashcards input:focus-visible,.cb-flashcards textarea:focus-visible,.cb-flashcards select:focus-visible,.cb-flashcards summary:focus-visible{outline:2px solid var(--fc-accent);outline-offset:3px}
+.cb-flashcards .cb-fc-primary{background:var(--fc-primary);border-color:#956cf3;color:#fff;font-weight:600}
+.cb-flashcards button:not(:disabled):hover{border-color:#a58af5}
+.cb-fc-switch,.cb-fc-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cb-fc-switch{margin-bottom:16px}
+.cb-fc-switch button[aria-pressed=true]{background:#30234e;border-color:#9c79f3;color:#e0d5ff}
+.cb-fc-filters{display:flex;gap:16px;align-items:end;flex-wrap:wrap;border-top:1px solid var(--fc-border);padding:16px 0}
+.cb-fc-filters label,.cb-fc-form label{display:flex;flex-direction:column;gap:6px;color:var(--fc-muted);font-size:14px}
+.cb-fc-filters>label:first-child{flex:1 1 220px;max-width:360px}
+.cb-fc-filters .cb-fc-check{flex-direction:row;align-items:center;min-height:42px;gap:8px}
+.cb-fc-check input{accent-color:var(--fc-primary);width:18px;height:18px}
+.cb-fc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.cb-fc-stats>div{background:var(--fc-bg);border:1px solid var(--fc-border);border-radius:12px;padding:16px;display:flex;gap:8px;flex-direction:column}
+.cb-fc-stats span{color:var(--fc-muted);font-size:13px}
+.cb-fc-stats strong{font-size:25px;font-variant-numeric:tabular-nums}
+.cb-fc-panel,.cb-fc-card,.cb-fc-library-card{background:var(--fc-bg);border:1px solid var(--fc-border);border-radius:15px;min-width:0;overflow-wrap:anywhere}
+.cb-fc-panel{padding:22px;margin:12px 0}
+.cb-fc-panel h2{font-size:21px;margin-bottom:10px}
+.cb-fc-start .cb-fc-actions{margin:18px 0 12px}
+.cb-fc-hint,.cb-fc-footnote{font-size:13px}
+.cb-fc-review{max-width:900px;margin:0 auto}
+.cb-fc-progress-header,.cb-fc-card-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--fc-muted);font-size:13px}
+.cb-fc-progress-header button{font-size:13px;padding:7px 11px}
+.cb-fc-review progress{display:block;width:100%;height:8px;accent-color:var(--fc-accent);margin:12px 0 16px}
+.cb-fc-card{padding:24px}
+.cb-fc-card-meta span{color:var(--fc-accent);font-weight:600}
+.cb-fc-card-meta small{border:1px solid var(--fc-border);padding:4px 8px;border-radius:6px}
+.cb-fc-card-label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fc-muted);margin:26px 0 10px}
+.cb-fc-card h2{font-size:clamp(19px,3vw,25px);line-height:1.45;font-weight:650;white-space:pre-wrap}
+.cb-fc-reveal{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:36px 0 20px}
+.cb-fc-answer{border-top:1px solid var(--fc-border);margin-top:24px;white-space:pre-wrap;line-height:1.7}
+.cb-fc-answer .cb-fc-card-label{margin-top:20px}
+.cb-flashcards pre{font:13px/1.6 Consolas,monospace;background:var(--fc-field);color:var(--fc-text);padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
+.cb-fc-rate-label{margin:24px 0 12px;color:var(--fc-muted)}
+.cb-fc-rating{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cb-fc-rating button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:13px 8px;min-height:92px}
+.cb-fc-rating button small{font-size:11px;color:var(--fc-muted)}
+.cb-fc-rating button span{font-size:13px;font-variant-numeric:tabular-nums}
+.cb-fc-rating .cb-fc-again{border-color:#a6536a;color:#ffc0ca}
+.cb-fc-rating .cb-fc-hard{border-color:#a37845;color:#ffda9c}
+.cb-fc-rating .cb-fc-good{border-color:#437b64;color:#9ce8b9}
+.cb-fc-rating .cb-fc-easy{border-color:#676fa9;color:#c6ceff}
+.cb-fc-skip{margin-top:12px}
+.cb-fc-complete .cb-fc-stats{margin:20px 0}
+.cb-fc-form{display:flex;flex-direction:column;gap:12px}
+.cb-fc-form textarea{width:100%;resize:vertical}
+.cb-fc-search{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:18px 0;color:var(--fc-muted)}
+.cb-fc-search input{flex:1 1 220px}
+.cb-fc-library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cb-fc-library-card{padding:15px;display:flex;flex-direction:column;gap:12px}
+.cb-fc-library-card h3{font-size:16px;line-height:1.5;white-space:pre-wrap}
+.cb-fc-library-card details p{white-space:pre-wrap;line-height:1.6;margin-top:10px}
+.cb-fc-library-card summary{cursor:pointer;color:var(--fc-accent);font-size:14px}
+.cb-fc-library-card>small{color:var(--fc-muted);font-size:11px}
+.cb-flashcards .cb-fc-delete{color:#ffc0ca}
+.cb-fc-error,.cb-fc-notice{padding:12px;border-radius:8px;margin:10px 0;line-height:1.5;overflow-wrap:anywhere}
+.cb-fc-error{background:#421f2d;color:#ffd1d9;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.cb-fc-notice{background:#26203d;color:#ded1ff}
+.cb-fc-footnote{margin-top:20px}
+@media(max-width:800px){.cb-flashcards{padding:14px}.cb-fc-stats,.cb-fc-rating{grid-template-columns:repeat(2,minmax(0,1fr))}.cb-fc-library{grid-template-columns:1fr}.cb-fc-card,.cb-fc-panel{padding:16px}}
+@media(max-width:400px){.cb-flashcards{padding:10px}.cb-fc-stats>div{padding:12px}.cb-fc-filters>label:first-child{max-width:100%}.cb-fc-header button{width:100%}}

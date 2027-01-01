@@ -1,4 +1,4 @@
-﻿
+
 import {
     useState,
     useEffect,
@@ -286,7 +286,7 @@ export default function AITutor() {
             setError(
                 request.signal.aborted
                     ? "Tutor response stopped or timed out."
-                    : err.message || "Unable to contact AI Tutor."
+                    : err.message || "Unable to load tutor response."
             );
 
         } finally {
@@ -521,7 +521,7 @@ function startLearning() {
 
                     <div>
 
-                        <h1>CodeBook AI Tutor</h1>
+                        <h1>CodeBook Programming Tutor</h1>
 
                         <p>
                             Personalized programming learning

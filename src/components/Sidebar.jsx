@@ -11,7 +11,9 @@ import {
     Settings,
     Palette,
     PanelLeftClose,
-    Bot
+Bot,
+FolderCode,
+Terminal
 } from "lucide-react";
 
 import { subjects } from "../data/subjects";
@@ -80,6 +82,14 @@ const navigationItems = [
         name: "Learning Roadmaps",
         icon: GraduationCap
     },
+    {
+    name: "Project Lab",
+    icon: FolderCode
+},
+{
+    name: "Code Playground",
+    icon: Terminal
+},
 
     {
         name: "Daily Coding Challenges",

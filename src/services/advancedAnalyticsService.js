@@ -381,7 +381,7 @@ function getRecommendations(data) {
 
         recommendations.push(
 
-            "Use AI Tutor when you need help " +
+            "Use Programming Tutor when you need help " +
 
             "understanding a programming concept."
         );

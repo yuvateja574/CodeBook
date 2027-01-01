@@ -1,32 +1,27 @@
-
+import CloudAIReadinessSettings from "./CloudAIReadinessSettings.jsx";
+import { UnifiedAutoSyncSettings } from "../context/UnifiedAutoSyncContext.jsx";
 import {
-    useState,
-    useEffect
+    useEffect,
+    useState
 } from "react";
 
 import {
+
     Cloud,
-    Wifi,
-    WifiOff,
+
     RefreshCw,
+
     ShieldCheck,
-    Clock,
+
     Save,
-    RotateCcw,
-    Lock
+
+    RotateCcw
+
 } from "lucide-react";
 
 import {
-    useSyncPreferences
-} from "../hooks/useSyncPreferences.js";
-
-import {
-    useSyncScheduler
-} from "../hooks/useSyncScheduler.js";
-
-import {
-    DEFAULT_SYNC_PREFERENCES
-} from "../services/syncPreferencesStorage.js";
+    useAutomaticPreview
+} from "../context/AutomaticPreviewContext.jsx";
 
 import "./SyncPreferencesSettings.css";
 
@@ -34,22 +29,31 @@ const INTERVALS = [
     1, 5, 10, 15, 30, 60
 ];
 
+const formatTime = value =>
+    value
+        ? new Date(value).toLocaleString()
+        : "—";
+
 export default function SyncPreferencesSettings() {
 
-    const service = useSyncPreferences();
-
     const {
-        scheduler,
-        status
-    } = useSyncScheduler();
 
-    const [preferences, setPreferences] =
-        useState({
-            ...DEFAULT_SYNC_PREFERENCES
-        });
+        available,
 
-    const [online, setOnline] =
-        useState(navigator.onLine);
+        settings,
+
+        status,
+
+        save,
+
+        reset,
+
+        checkNow
+
+    } = useAutomaticPreview();
+
+    const [draft, setDraft] =
+        useState(settings.preferences);
 
     const [message, setMessage] =
         useState("");
@@ -57,200 +61,44 @@ export default function SyncPreferencesSettings() {
     const [error, setError] =
         useState("");
 
-    const [ready, setReady] =
-        useState(false);
-
-    const [checking, setChecking] =
-        useState(false);
-
-    const available =
-        service.isAvailable();
-
     useEffect(() => {
 
-        setReady(false);
+        setDraft(settings.preferences);
 
-        setMessage("");
+    }, [settings.preferences]);
 
-        setError("");
+    function update(key, value) {
 
-        if (!available) {
-            return;
-        }
+        setDraft(old => ({
 
-        try {
-
-            setPreferences(
-                service.getPreferences()
-            );
-
-            setReady(true);
-
-        } catch {
-
-            setError(
-                "Unable to load sync preferences. " +
-                "Reset preferences to recover."
-            );
-        }
-
-    }, [service, available]);
-
-    useEffect(() => {
-
-        const handleOnline = () =>
-            setOnline(true);
-
-        const handleOffline = () =>
-            setOnline(false);
-
-        window.addEventListener(
-            "online",
-            handleOnline
-        );
-
-        window.addEventListener(
-            "offline",
-            handleOffline
-        );
-
-        return () => {
-
-            window.removeEventListener(
-                "online",
-                handleOnline
-            );
-
-            window.removeEventListener(
-                "offline",
-                handleOffline
-            );
-        };
-
-    }, []);
-
-    function updatePreference(key, value) {
-
-        setPreferences(previous => ({
-
-            ...previous,
+            ...old,
 
             [key]: value
         }));
 
         setMessage("");
-
         setError("");
     }
 
-    function handleSave() {
-
-        setMessage("");
+    function action(fn, success) {
 
         setError("");
+        setMessage("");
 
         try {
 
-            const saved =
-                service.savePreferences(
-                    preferences
-                );
+            fn();
 
-            setPreferences(saved);
+            setMessage(success);
 
-            setMessage(
-                "Synchronization preferences saved."
-            );
-
-        } catch {
+        } catch (err) {
 
             setError(
+                err.message ||
                 "Unable to save preferences."
             );
         }
     }
-
-    function handleReset() {
-
-        setMessage("");
-
-        setError("");
-
-        try {
-
-            setPreferences(
-                service.resetPreferences()
-            );
-
-            setReady(true);
-
-            setMessage(
-                "Default preferences restored."
-            );
-
-        } catch {
-
-            setError(
-                "Unable to reset preferences."
-            );
-        }
-    }
-
-    async function handleCheck() {
-
-        if (
-            !scheduler ||
-            checking ||
-            !online ||
-            !ready
-        ) {
-            return;
-        }
-
-        setChecking(true);
-
-        setMessage("");
-
-        setError("");
-
-        try {
-
-            const result =
-                await scheduler.checkNow();
-
-            if (result.success) {
-
-                setMessage(
-                    "Read-only cloud check completed."
-                );
-
-            } else {
-
-                setError(
-                    `Cloud check: ${result.status}`
-                );
-            }
-
-        } catch {
-
-            setError(
-                "Unable to check cloud status."
-            );
-
-        } finally {
-
-            setChecking(false);
-        }
-    }
-
-    const lastCheck =
-        status?.lastCheckedAt
-
-            ? new Date(
-                status.lastCheckedAt
-            ).toLocaleString()
-
-            : "Not checked";
 
     return (
 
@@ -262,162 +110,154 @@ export default function SyncPreferencesSettings() {
 
                 <div>
 
-                    <h2>
-                        Synchronization Preferences
-                    </h2>
+                    <h2>Automatic Cloud Checks</h2>
 
                     <p>
-                        Manage cloud preview settings
+                        Background comparison of notes,
+                        bookmarks and completed lessons.
                     </p>
 
                 </div>
 
             </header>
 
-            <div className="cbsync-status-grid">
-
-                <div className="cbsync-status">
-
-                    {online
-
-                        ? <Wifi size={22} />
-
-                        : <WifiOff size={22} />
-                    }
-
-                    <span>Connection</span>
-
-                    <strong>
-                        {online ? "Online" : "Offline"}
-                    </strong>
-
-                </div>
-
-                <div className="cbsync-status">
-
-                    <ShieldCheck size={22} />
-
-                    <span>Cloud mode</span>
-
-                    <strong>Read-only</strong>
-
-                </div>
-
-                <div className="cbsync-status">
-
-                    <RefreshCw size={22} />
-
-                    <span>Scheduler</span>
-
-                    <strong>
-                        {status?.status ?? "Unavailable"}
-                    </strong>
-
-                </div>
-
-                <div className="cbsync-status">
-
-                    <Clock size={22} />
-
-                    <span>Last check</span>
-
-                    <strong>{lastCheck}</strong>
-
-                </div>
-
-            </div>
-
             {!available ? (
 
                 <div className="cbsync-notice">
-
-                    Sign in to your CodeBook web
-                    account to manage cloud preferences.
-
+                    Sign in to enable cloud checks.
                 </div>
 
             ) : (
 
                 <>
 
+                    <div className="cbsync-status-grid">
+
+                        <div className="cbsync-status">
+
+                            <RefreshCw size={22} />
+
+                            <span>Scheduler</span>
+
+                            <strong>{status.status}</strong>
+
+                        </div>
+
+                        <div className="cbsync-status">
+
+                            <ShieldCheck size={22} />
+
+                            <span>Mode</span>
+
+                            <strong>Read-only preview</strong>
+
+                        </div>
+
+                        <div className="cbsync-status">
+
+                            <span>Last check</span>
+
+                            <strong>
+                                {formatTime(
+                                    status.lastCheckedAt
+                                )}
+                            </strong>
+
+                        </div>
+
+                        <div className="cbsync-status">
+
+                            <span>Next check</span>
+
+                            <strong>
+                                {formatTime(
+                                    status.nextCheckAt
+                                )}
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                    {status.summary && (
+
+                        <div className="cbsync-notice">
+
+                            Local: {status.summary.local} ·{" "}
+
+                            Cloud: {status.summary.cloud} ·{" "}
+
+                            Matching: {status.summary.matching} ·{" "}
+
+                            Conflicts: {status.summary.conflicts}
+
+                        </div>
+                    )}
+
+                    {status.status === "error" && (
+
+                        <div
+                            className="cbsync-error"
+                            role="alert"
+                        >
+
+                            Preview failed.
+                            Check your connection and account.
+
+                        </div>
+                    )}
+
                     <label className="cbsync-row">
 
                         <div>
 
                             <strong>
-                                Automatic preview preference
+                                Automatic checks
                             </strong>
 
                             <p>
-                                Save your preference for
-                                future automatic checks.
+                                Preview on startup. Run enabled transfers at the selected interval.
                             </p>
 
                         </div>
 
                         <input
-
                             type="checkbox"
-
-                            disabled={!ready}
-
-                            checked={
-                                preferences.automaticPreview
-                            }
-
-                            onChange={event =>
-                                updatePreference(
+                            checked={draft.automaticPreview}
+                            disabled={!settings.ready}
+                            onChange={e =>
+                                update(
                                     "automaticPreview",
-                                    event.target.checked
+                                    e.target.checked
                                 )
                             }
-
                         />
 
                     </label>
 
                     <label className="cbsync-row">
 
-                        <div>
-
-                            <strong>
-                                Synchronization interval
-                            </strong>
-
-                            <p>
-                                Preferred time between checks
-                            </p>
-
-                        </div>
+                        <strong>Check interval</strong>
 
                         <select
-
-                            disabled={!ready}
-
-                            value={
-                                preferences.interval
-                            }
-
-                            onChange={event =>
-                                updatePreference(
+                            value={draft.interval}
+                            disabled={!settings.ready}
+                            onChange={e =>
+                                update(
                                     "interval",
-                                    Number(event.target.value)
+                                    Number(e.target.value)
                                 )
                             }
-
                         >
 
-                            {INTERVALS.map(minutes => (
+                            {INTERVALS.map(m => (
 
                                 <option
-
-                                    key={minutes}
-
-                                    value={minutes * 60000}
-
+                                    key={m}
+                                    value={m * 60000}
                                 >
 
-                                    Every {minutes} min
+                                    Every {m} min
 
                                 </option>
 
@@ -429,87 +269,30 @@ export default function SyncPreferencesSettings() {
 
                     <label className="cbsync-row">
 
-                        <div>
-
-                            <strong>
-                                Check on reconnection
-                            </strong>
-
-                            <p>
-                                Preferred behavior when
-                                internet reconnects
-                            </p>
-
-                        </div>
+                        <strong>
+                            Check when connection returns
+                        </strong>
 
                         <input
-
                             type="checkbox"
-
-                            disabled={!ready}
-
-                            checked={
-                                preferences.checkOnReconnect
-                            }
-
-                            onChange={event =>
-                                updatePreference(
+                            checked={draft.checkOnReconnect}
+                            disabled={!settings.ready}
+                            onChange={e =>
+                                update(
                                     "checkOnReconnect",
-                                    event.target.checked
+                                    e.target.checked
                                 )
                             }
-
-                        />
-
-                    </label>
-
-                    <label className="cbsync-row">
-
-                        <div>
-
-                            <strong>
-                                Sync notifications
-                            </strong>
-
-                            <p>
-                                Preference for future
-                                status notifications
-                            </p>
-
-                        </div>
-
-                        <input
-
-                            type="checkbox"
-
-                            disabled={!ready}
-
-                            checked={
-                                preferences.showNotifications
-                            }
-
-                            onChange={event =>
-                                updatePreference(
-                                    "showNotifications",
-                                    event.target.checked
-                                )
-                            }
-
                         />
 
                     </label>
 
                     <div className="cbsync-notice">
 
-                        <Lock size={20} />
+                        <ShieldCheck size={20} />
 
                         <span>
-
-                            Automatic synchronization
-                            remains disabled. Saving these
-                            preferences will not activate
-                            cloud writes or background checks.
-
+                            The preview is read-only. Enabled transfers below run separately in sequence. Deletions and progress resets require manual review.
                         </span>
 
                     </div>
@@ -517,13 +300,14 @@ export default function SyncPreferencesSettings() {
                     <div className="cbsync-actions">
 
                         <button
-
                             className="cbsync-primary"
-
-                            disabled={!ready || checking}
-
-                            onClick={handleSave}
-
+                            disabled={!settings.ready}
+                            onClick={() =>
+                                action(
+                                    () => save(draft),
+                                    "Preferences saved."
+                                )
+                            }
                         >
 
                             <Save size={17} />
@@ -533,11 +317,12 @@ export default function SyncPreferencesSettings() {
                         </button>
 
                         <button
-
-                            disabled={checking}
-
-                            onClick={handleReset}
-
+                            onClick={() =>
+                                action(
+                                    reset,
+                                    "Defaults restored."
+                                )
+                            }
                         >
 
                             <RotateCcw size={17} />
@@ -547,78 +332,58 @@ export default function SyncPreferencesSettings() {
                         </button>
 
                         <button
-
                             disabled={
-                                !ready ||
-                                !online ||
-                                !scheduler ||
-                                checking ||
-                                status?.checking
+                                !settings.ready ||
+                                status.checking
                             }
-
-                            onClick={handleCheck}
-
+                            onClick={() =>
+                                void checkNow()
+                            }
                         >
 
-                            <RefreshCw
+                            <RefreshCw size={17} />
 
-                                size={17}
-
-                                className={
-                                    checking
-                                        ? "cbsync-spin"
-                                        : ""
-                                }
-
-                            />
-
-                            {checking
-
-                                ? "Checking..."
-
-                                : "Check Cloud Status"
-                            }
+                            Check Preview Now
 
                         </button>
 
                     </div>
 
                 </>
-
             )}
 
-            {message && (
+            {settings.error && (
 
                 <div
-
-                    className="cbsync-success"
-
-                    role="status"
-
+                    className="cbsync-error"
+                    role="alert"
                 >
-
-                    {message}
-
+                    {settings.error}
                 </div>
-
             )}
 
             {error && (
 
                 <div
-
                     className="cbsync-error"
-
                     role="alert"
-
                 >
-
                     {error}
-
                 </div>
-
             )}
 
+            {message && (
+
+                <div
+                    className="cbsync-success"
+                    role="status"
+                >
+                    {message}
+                </div>
+            )}
+
+        <UnifiedAutoSyncSettings />
+        <CloudAIReadinessSettings />
         </section>
     );
 }

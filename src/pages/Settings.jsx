@@ -1,4 +1,4 @@
-﻿
+
 import {
     useState,
     useEffect,
@@ -54,7 +54,7 @@ const labels = {
 
     "codebook-profile-v1": "Personal Profile",
     "codebook-ai-history-v1": "AI Conversations",
-    "codebook-tutor-sessions-v1": "AI Tutor Sessions",
+    "codebook-tutor-sessions-v1": "Programming Tutor Sessions",
     "codebook-challenges-v1": "Daily Challenges",
     "codebook-roadmaps-v1": "Learning Roadmaps",
     "codebook-ai-reviews-v1": "AI Code Reviews",

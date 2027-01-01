@@ -66,3 +66,23 @@ dist-web/
 # Temporary development exports
 /*_Source.txt
 /CodeBook_Test_Results.txt
+
+# CodeBook local backups
+/backups/
+/sync-backups/
+/bookmark-interface-backup-*/
+/progress-interface-backup-*/
+/performance-backup-*/
+/progress-journal-backup-*.js
+/bookmarks-sync-source.zip
+/notes-sync-source.zip
+
+# Local environments
+/.venv-cloud-test/
+/.env
+/.env*.local
+/backend/.env
+/backend/.env*.local
+.vercel
+
+.env.web

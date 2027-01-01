@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://www.codebook.com/sitemap.xml
+Sitemap: https://code-book-mqj7.vercel.app/sitemap.xml

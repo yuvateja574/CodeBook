@@ -1,4 +1,4 @@
-﻿export function isOnline() {
+export function isOnline() {
     return navigator.onLine;
 }
 
@@ -36,5 +36,5 @@ export const offlineFeatures = [
     { name: "Quiz and Practice", available: true },
     { name: "Learning Analytics", available: true },
     { name: "PDF Export", available: true },
-    { name: "AI Assistant", available: false }
+    { name: "Study Assistant", available: false }
 ];

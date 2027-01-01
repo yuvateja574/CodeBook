@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 
 import ExportButton from "../export/ExportButton";
-import { exportNotePDF } from "../../services/pdfService";
 
 export default function NoteCard({
     note,
@@ -28,8 +27,17 @@ export default function NoteCard({
         year: "numeric"
     });
 
-    const preview = note.content?.trim()
-        || "No content added yet.";
+    const preview =
+        note.content?.trim() || "No content added yet.";
+
+    // Load PDF library only when exporting
+    async function handleExportPDF() {
+
+        const { exportNotePDF } =
+            await import("../../services/pdfService");
+
+        return exportNotePDF(note);
+    }
 
     return (
         <article
@@ -55,12 +63,12 @@ export default function NoteCard({
                     className={`note-icon-btn ${
                         note.pinned ? "note-pin-active" : ""
                     }`}
-                    title={note.pinned
-                        ? "Unpin note"
-                        : "Pin note"}
-                    aria-label={note.pinned
-                        ? "Unpin note"
-                        : "Pin note"}
+                    title={
+                        note.pinned ? "Unpin note" : "Pin note"
+                    }
+                    aria-label={
+                        note.pinned ? "Unpin note" : "Pin note"
+                    }
                     onClick={() => onPin(note.id)}
                 >
                     {note.pinned
@@ -83,13 +91,6 @@ export default function NoteCard({
                     {note.title || "Untitled Note"}
                 </h3>
 
-                <h3>{note.title}</h3>
-
-<ExportButton
-    label="Export PDF"
-    onExport={() => exportNotePDF(note)}
-/>
-
                 <p className="note-card-content">
                     {preview.length > 180
                         ? preview.slice(0, 180) + "..."
@@ -98,6 +99,13 @@ export default function NoteCard({
                 </p>
 
             </button>
+
+            {/* Export PDF */}
+
+            <ExportButton
+                label="Export PDF"
+                onExport={handleExportPDF}
+            />
 
             {/* Code Snippet Indicator */}
 
@@ -119,6 +127,8 @@ export default function NoteCard({
 
                 <div className="note-card-actions">
 
+                    {/* Edit Note */}
+
                     <button
                         type="button"
                         className="note-icon-btn"
@@ -129,26 +139,26 @@ export default function NoteCard({
                         <Pencil size={16} />
                     </button>
 
+                    {/* Duplicate Note */}
+
                     <button
                         type="button"
                         className="note-icon-btn"
                         title="Duplicate note"
                         aria-label="Duplicate note"
-                        onClick={() =>
-                            onDuplicate(note.id)
-                        }
+                        onClick={() => onDuplicate(note.id)}
                     >
                         <Copy size={16} />
                     </button>
+
+                    {/* Delete Note */}
 
                     <button
                         type="button"
                         className="note-icon-btn note-delete-btn"
                         title="Delete note"
                         aria-label="Delete note"
-                        onClick={() =>
-                            onDelete(note.id)
-                        }
+                        onClick={() => onDelete(note.id)}
                     >
                         <Trash2 size={16} />
                     </button>

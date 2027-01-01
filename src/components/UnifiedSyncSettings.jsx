@@ -20,6 +20,10 @@ import {
 } from "../hooks/useSyncManager.js";
 
 import SyncConflictCard from "./SyncConflictCard.jsx";
+import ManualNoteRevisionSync from "./ManualNoteRevisionSync.jsx";
+import ManualBookmarkRevisionSync from "./ManualBookmarkRevisionSync.jsx";
+import ManualProgressRevisionSync from "./ManualProgressRevisionSync.jsx";
+import ManualDeletionSync from "./ManualDeletionSync.jsx";
 
 import "./UnifiedSyncSettings.css";
 
@@ -233,7 +237,7 @@ export default function UnifiedSyncSettings({
 
                 <ShieldCheck size={18} />
 
-                Read-only mode. Cloud writes disabled.
+                Unified plan is read-only. Note, bookmark and progress reviews support manual updates.
 
             </div>
 
@@ -330,9 +334,9 @@ export default function UnifiedSyncSettings({
 
                                 <span>
 
-                                    {stats.uploads} uploads · {" "}
+                                    {stats.uploads} uploads Â· {" "}
 
-                                    {stats.downloads} downloads · {" "}
+                                    {stats.downloads} downloads Â· {" "}
 
                                     {stats.reviewRequired} reviews
 
@@ -438,6 +442,10 @@ export default function UnifiedSyncSettings({
 
             )}
 
+            <ManualNoteRevisionSync disabled={disabled} />
+            <ManualBookmarkRevisionSync disabled={disabled} />
+            <ManualProgressRevisionSync disabled={disabled} />
+            <ManualDeletionSync disabled={disabled} />
         </section>
     );
 }

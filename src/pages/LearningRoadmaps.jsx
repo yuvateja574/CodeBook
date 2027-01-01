@@ -1,4 +1,5 @@
-﻿
+import { generateLibraryRoadmap } from "../services/libraryRoadmapAdapter.js";
+
 import {
     useState,
     useEffect,
@@ -276,7 +277,7 @@ function createSampleRoadmap() {
 
         try {
 
-            const roadmap = await generateRoadmap({
+            const roadmap = await generateLibraryRoadmap({
 
                 subject,
 
@@ -757,7 +758,7 @@ function createSampleRoadmap() {
 
                                 <Sparkles size={20} />
 
-                                Generate AI Roadmap
+                                Generate Learning Roadmap
 
                             </button>
 
@@ -1154,7 +1155,7 @@ function createSampleRoadmap() {
 
             <footer className="roadmap-footer">
 
-                AI-generated learning plans are recommendations.
+                Learning plans are suggestions based on the CodeBook lesson library.
                 Adjust your study pace as needed.
 
             </footer>

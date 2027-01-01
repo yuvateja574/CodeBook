@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { recordsEqual } from "../services/conflictResolutionService.js";
 
 import {
     NotebookPen,
@@ -60,6 +61,35 @@ export default function MyNotes({
         setNotes(getNotes());
     }
 
+    useEffect(() => {
+        function onNotesUpdated() {
+            try {
+                setNotes(getNotes());
+            } catch (err) {
+                setError(err.message || "Unable to refresh notes.");
+            }
+        }
+
+        window.addEventListener("codebook:notes-updated", onNotesUpdated);
+
+        return () => window.removeEventListener(
+            "codebook:notes-updated",
+            onNotesUpdated
+        );
+    }, [getNotes]);
+
+    function handleEdit(note) {
+        performAction(() => {
+            const latest = getNotes().find(n => n.id === note.id);
+
+            if (!latest) {
+                throw new Error("Note no longer exists.");
+            }
+
+            setEditingNote(latest);
+        });
+    }
+
     function performAction(action) {
         try {
             setError("");
@@ -86,6 +116,22 @@ export default function MyNotes({
 
     // Save Note
     function handleSave(id, updates) {
+        const current = getNotes().find(note => note.id === id);
+
+        if (
+            !current ||
+            !editingNote ||
+            !recordsEqual(current, editingNote)
+        ) {
+            throw new Error("Note changed since opening. Copy your draft before reopening.");
+        }
+
+        if (
+            Object.entries(updates).every(
+                ([key, value]) => recordsEqual(current[key], value)
+            )
+        ) return;
+
         const updated = updateNote(id, updates);
 
         if (!updated) {
@@ -268,7 +314,7 @@ export default function MyNotes({
                         <NoteCard
                             key={note.id}
                             note={note}
-                            onEdit={setEditingNote}
+                            onEdit={handleEdit}
                             onDelete={handleDelete}
                             onPin={handlePin}
                             onDuplicate={handleDuplicate}

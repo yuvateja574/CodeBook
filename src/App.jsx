@@ -6,7 +6,7 @@ import {
   Suspense,
 } from "react";
 
-import Settings from "./pages/Settings";
+
 import ConnectionStatus from "./components/ConnectionStatus";
 import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
@@ -20,10 +20,18 @@ import "./styles/dashboard.css";
 
 // Existing pages
 
+const Settings = lazy(() => import("./pages/Settings"));
+
 const Profile = lazy(() => import("./pages/Profile"));
+
+const ProjectLab = lazy(() => import("./pages/ProjectLab"));
 
 const AppearanceSettings = lazy(() =>
   import("./pages/AppearanceSettings")
+);
+
+const CodePlayground = lazy(() =>
+    import("./pages/CodePlayground")
 );
 
 const Notebook = lazy(() => import("./pages/Notebook"));
@@ -742,6 +750,37 @@ export default function App() {
           </Suspense>
 
         )}
+
+        {/* Project Lab */}
+
+{activePage === "Project Lab" && (
+
+    <Suspense
+        fallback={
+            <PageLoader title="Project Lab" />
+        }
+    >
+
+        <ProjectLab />
+
+    </Suspense>
+
+)}
+{/* Code Playground */}
+
+{activePage === "Code Playground" && (
+
+    <Suspense
+        fallback={
+            <PageLoader title="Code Playground" />
+        }
+    >
+
+        <CodePlayground />
+
+    </Suspense>
+
+)}
 
         {/* Daily Coding Challenges */}
 

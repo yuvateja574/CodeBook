@@ -45,7 +45,7 @@ export default function Quiz(props) {
                     onClick={() => setQuizMode("ai")}
                 >
                     <Sparkles size={19} />
-                    AI Quiz Generator
+                    Quiz Generator
                 </button>
 
             </div>

@@ -1,4 +1,4 @@
-﻿import { useEditorPreferences } from "../hooks/useEditorPreferences.js";
+import { useEditorPreferences } from "../hooks/useEditorPreferences.js";
 
 import {
     useState,
@@ -500,7 +500,7 @@ function createSampleReview() {
 
                 <div>
 
-                    <h1>AI Code Reviewer</h1>
+                    <h1>Code Reviewer</h1>
 
                     <p>
                         Analyze, debug and improve your code
@@ -894,7 +894,7 @@ function createSampleReview() {
 
             <footer className="reviewer-footer">
 
-                AI reviews are estimates, not compiler results.
+                Local reviews use basic code patterns, not compiler results.
                 Always test corrected code independently.
 
             </footer>

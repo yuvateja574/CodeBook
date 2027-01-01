@@ -1,3 +1,4 @@
+import { rememberRemovals } from "./autoUploadJournal.js";
 const PREFIX = "codebook-account-v1";
 
 const UUID_PATTERN =
@@ -39,6 +40,18 @@ export function createAccountStorage({
         return `${PREFIX}:${scope}:${key}`;
     }
 
+    function track(key, next) {
+        if (!scope.startsWith("user:")) return;
+
+        rememberRemovals(
+            key,
+            localStorage.getItem(getKey(key)),
+            next,
+            (marker, value) =>
+                localStorage.setItem(getKey(marker), value)
+        );
+    }
+
     return Object.freeze({
 
         scope,
@@ -52,6 +65,7 @@ export function createAccountStorage({
         },
 
         setItem(key, value) {
+            track(key, String(value));
             localStorage.setItem(
                 getKey(key),
                 value
@@ -59,6 +73,7 @@ export function createAccountStorage({
         },
 
         removeItem(key) {
+            track(key, null);
             localStorage.removeItem(
                 getKey(key)
             );
@@ -78,6 +93,7 @@ export function createAccountStorage({
         },
 
         setJSON(key, value) {
+            track(key, JSON.stringify(value));
 
             localStorage.setItem(
                 getKey(key),

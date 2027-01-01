@@ -550,7 +550,7 @@ export default function AISmartNotes() {
 
                 <div>
 
-                    <h1>AI Smart Notes</h1>
+                    <h1>Smart Notes</h1>
 
                     <p>
                         Generate, understand and organize

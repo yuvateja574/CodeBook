@@ -1,4 +1,4 @@
-﻿import { useChallengeStorage } from "../hooks/useChallengeStorage.js";
+import { useChallengeStorage } from "../hooks/useChallengeStorage.js";
 import { useTutorStorage } from "../hooks/useTutorStorage.js";
 import { useRoadmapStorage } from "../hooks/useRoadmapStorage.js";
 import { useReviewStorage } from "../hooks/useReviewStorage.js";
@@ -398,7 +398,7 @@ const refreshAnalytics = useCallback(() => {
 
         {
             icon: GraduationCap,
-            label: "AI Tutor Sessions",
+            label: "Programming Tutor Sessions",
 
             value: data.tutor.available
 

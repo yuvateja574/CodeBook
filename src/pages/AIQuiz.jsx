@@ -24,7 +24,8 @@ import {
     generateAIQuiz,
     quizSubjects,
     quizDifficulties,
-    quizCounts
+    quizCounts,
+    getAvailableQuizCount
 } from "../services/aiQuizService";
 
 import "../styles/ai-quiz.css";
@@ -251,7 +252,7 @@ export default function AIQuiz() {
                 </div>
 
                 <div>
-                    <h1>AI Quiz Generator</h1>
+                    <h1>Quiz Generator</h1>
                     <p>
                         Learn, practice and test your
                         programming knowledge.
@@ -348,13 +349,27 @@ export default function AIQuiz() {
 
                         <label>Number of Questions</label>
 
-                        <div className="aiq-options">
+                        <p style={{
+    color: "#a78bfa",
+    marginBottom: "12px",
+    fontSize: "14px"
+}}>
+    Available questions: {
+        getAvailableQuizCount({
+            subject,
+            topic,
+            difficulty
+        })
+    }
+</p>
+
+<div className="aiq-options">
 
                             {quizCounts.map(item => (
 
                                 <button
                                     key={item}
-                                    disabled={loading}
+                                    disabled={loading || item > getAvailableQuizCount({ subject, topic, difficulty })}
                                     aria-pressed={count === item}
                                     className={
                                         count === item
@@ -447,10 +462,10 @@ export default function AIQuiz() {
                             <button
                                 className="aiq-primary"
                                 onClick={startQuiz}
-                                disabled={!topic.trim()}
+                                disabled={!topic.trim() || count > getAvailableQuizCount({ subject, topic, difficulty })}
                             >
                                 <Sparkles size={20} />
-                                Generate AI Quiz
+                                Generate Quiz
                             </button>
                         )}
 
@@ -725,7 +740,7 @@ export default function AIQuiz() {
                             onClick={resetQuiz}
                         >
                             <Sparkles size={18} />
-                            New AI Quiz
+                            New Quiz
                         </button>
 
                     </div>

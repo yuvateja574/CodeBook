@@ -1,3 +1,5 @@
+import { WorkspaceLock } from "./WorkspaceLock.jsx";
+import { AutomaticPreviewProvider } from "./AutomaticPreviewContext.jsx";
 
 import {
     createContext,
@@ -44,8 +46,10 @@ export function StorageProvider({ children }) {
         <StorageContext.Provider value={storage}>
 
             <Fragment key={storage.scope}>
+    <WorkspaceLock storage={storage}>
+    <AutomaticPreviewProvider storage={storage}>
                 {children}
-            </Fragment>
+            </AutomaticPreviewProvider></WorkspaceLock></Fragment>
 
         </StorageContext.Provider>
     );
