@@ -1,0 +1,28 @@
+.cb-dsa .cb-graph-editor{display:grid;gap:9px;margin:12px 0}
+.cb-dsa .cb-graph-editor label{display:grid;gap:6px;font-weight:600;font-size:13px}
+.cb-dsa .cb-graph-editor :is(input,textarea),.cb-dsa .cb-graph-options select{background:transparent;color:inherit;border:1px solid var(--dsa-border);border-radius:8px;padding:9px;font:inherit}
+.cb-dsa .cb-graph-editor textarea{resize:vertical;min-height:76px;font-family:monospace}
+.cb-dsa .cb-graph-options{display:flex;flex-wrap:wrap;gap:15px;margin:12px 0}
+.cb-dsa .cb-graph-options label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
+.cb-dsa .cb-graph-options select option{color:#111;background:#fff}
+.cb-dsa .cb-graph-scroll{overflow:auto;border:1px solid var(--dsa-border);border-radius:10px;padding:4px 0;margin:12px 0}
+.cb-dsa .cb-graph-scroll svg{display:block;max-width:none;margin:0 auto}
+.cb-dsa .cb-graph-edge{stroke:currentColor;stroke-opacity:.48;stroke-width:2}
+.cb-dsa .cb-graph-edge.current{stroke:#eab308;stroke-opacity:1;stroke-width:4}
+.cb-dsa .cb-graph-edge.path{stroke:#16a34a;stroke-opacity:1;stroke-width:5}
+.cb-dsa .cb-graph-node{fill:#4f46e5;stroke:#818cf8;stroke-width:1.5}
+.cb-dsa .cb-graph-node.current{fill:#ca8a04;stroke:#facc15;stroke-width:3}
+.cb-dsa .cb-graph-node.visited{fill:#0e7490;stroke:#22d3ee}
+.cb-dsa .cb-graph-node.frontier{fill:#7c3aed;stroke:#c4b5fd;stroke-width:3}
+.cb-dsa .cb-graph-node.path{fill:#15803d;stroke:#4ade80;stroke-width:3}
+.cb-dsa .cb-graph-label{fill:#fff;text-anchor:middle;dominant-baseline:central;font-size:16px;font-weight:700}
+.cb-dsa .cb-graph-note{fill:currentColor;text-anchor:middle;font-size:12px;font-weight:600}
+.cb-dsa .cb-graph-weight-bg{fill:#334155;stroke:#94a3b8;stroke-width:.8}
+.cb-dsa .cb-graph-weight{fill:#fff;text-anchor:middle;dominant-baseline:central;font-size:12px;font-weight:600}
+.cb-dsa .cb-graph-legend i.idle{background:#4f46e5}.cb-dsa .cb-graph-legend i.current{background:#ca8a04}.cb-dsa .cb-graph-legend i.visited{background:#0e7490}.cb-dsa .cb-graph-legend i.frontier{background:#7c3aed}.cb-dsa .cb-graph-legend i.path{background:#15803d}
+.cb-dsa .cb-graph-result{border:1px solid var(--dsa-border);border-radius:10px;padding:12px;margin:14px 0;font-size:13px}
+.cb-dsa .cb-graph-result p{margin:6px 0 12px;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.cb-dsa .cb-graph-distances{display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));gap:6px}
+.cb-dsa .cb-graph-distances div{display:flex;flex-direction:column;gap:5px;align-items:center;padding:8px;border:1px solid var(--dsa-border);border-radius:7px}
+.cb-dsa .cb-graph-distances strong{font-size:20px}
+.cb-dsa .cb-graph-edge-list{margin-top:14px;font-size:13px}

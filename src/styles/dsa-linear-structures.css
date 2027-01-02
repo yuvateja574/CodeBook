@@ -1,0 +1,24 @@
+.cb-dsa .cb-structure-setup{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:16px 0}
+.cb-dsa .cb-structure-setup label,.cb-dsa .cb-structure-operations label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
+.cb-dsa .cb-structure-setup select,.cb-dsa .cb-structure-operations input{border:1px solid var(--dsa-border);border-radius:8px;color:inherit;background:transparent;padding:9px;font:inherit}
+.cb-dsa .cb-structure-setup select option{color:#111;background:#fff}
+.cb-dsa .cb-structure-count{font-size:13px;opacity:.85}
+.cb-dsa .cb-structure-diagram{display:grid;gap:8px;padding:8px 0;max-width:100%}
+.cb-dsa .cb-structure-diagram.stack{max-width:230px;margin:auto;grid-template-columns:1fr}
+.cb-dsa .cb-structure-diagram.queue{grid-template-columns:repeat(auto-fit,minmax(75px,1fr))}
+.cb-dsa .cb-structure-slot{border:1px dashed var(--dsa-border);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:72px;gap:4px;padding:5px;transition:background .15s ease}
+.cb-dsa .cb-structure-slot.filled{background:color-mix(in srgb,var(--dsa-accent) 15%,transparent);border:1px solid var(--dsa-accent)}
+.cb-dsa .cb-structure-slot.highlighted{outline:2px solid #eab308;outline-offset:1px}
+.cb-dsa .cb-structure-slot strong{font-size:21px;font-variant-numeric:tabular-nums}
+.cb-dsa .cb-structure-slot small,.cb-dsa .cb-structure-slot span{font-size:11px;line-height:1.2}
+.cb-dsa .cb-structure-slot span{font-weight:700}
+.cb-dsa .cb-structure-diagram.stack .cb-structure-slot{display:grid;grid-template-columns:72px 1fr 45px;min-height:36px;text-align:center;gap:5px}
+.cb-dsa .cb-structure-order{margin:14px 0;font-size:13px;text-align:center}
+.cb-dsa .cb-structure-order p{margin:7px 0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.cb-dsa .cb-structure-message.error{border-left-color:#e5484d}
+.cb-dsa .cb-structure-message.success{border-left-color:#16a34a}
+.cb-dsa .cb-structure-operations{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:14px 0}
+.cb-dsa .cb-structure-operations input{width:90px}
+.cb-dsa .cb-structure-history{margin:16px 0}
+.cb-dsa .cb-structure-history span{font-size:13px;opacity:.85}
+@media(prefers-reduced-motion:reduce){.cb-dsa .cb-structure-slot{transition:none}}

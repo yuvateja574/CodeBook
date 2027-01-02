@@ -1,0 +1,22 @@
+.cb-dsa .cb-rec-input{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}
+.cb-dsa .cb-rec-input label{display:flex;gap:8px;align-items:center;font-weight:600;font-size:13px}
+.cb-dsa .cb-rec-input input{width:80px;background:transparent;color:inherit;border:1px solid var(--dsa-border);border-radius:8px;padding:9px;font:inherit}
+.cb-dsa .cb-rec-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.cb-dsa .cb-rec-stack,.cb-dsa .cb-rec-returns{border:1px solid var(--dsa-border);border-radius:10px;padding:12px;max-height:340px;overflow:auto}
+.cb-dsa .cb-rec-stack h2 small{font-size:11px;opacity:.75;font-weight:400}
+.cb-dsa .cb-rec-frame,.cb-dsa .cb-rec-return{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:9px;margin:5px 0;border:1px solid var(--dsa-border);border-radius:7px;font-size:13px}
+.cb-dsa .cb-rec-frame.current{background:color-mix(in srgb,var(--dsa-accent) 19%,transparent);border-color:var(--dsa-accent)}
+.cb-dsa .cb-rec-frame small,.cb-dsa .cb-rec-empty{opacity:.75;font-size:12px}
+.cb-dsa .cb-rec-return strong{color:inherit;font-variant-numeric:tabular-nums}
+.cb-dsa .cb-hanoi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.cb-dsa .cb-hanoi-peg{text-align:center;border:1px solid var(--dsa-border);padding:9px;border-radius:9px;min-width:0}
+.cb-dsa .cb-hanoi-peg.destination{border-color:#16a34a}
+.cb-dsa .cb-hanoi-peg strong,.cb-dsa .cb-hanoi-peg small{display:block;margin-top:4px}
+.cb-dsa .cb-hanoi-peg small{font-size:11px;opacity:.8}
+.cb-dsa .cb-hanoi-tower{height:178px;position:relative;display:flex;align-items:flex-end;justify-content:center}
+.cb-dsa .cb-hanoi-rod{position:absolute;top:14px;bottom:9px;left:50%;width:6px;border-radius:3px;background:#64748b;transform:translateX(-50%)}
+.cb-dsa .cb-hanoi-base{position:absolute;bottom:0;width:96%;height:9px;background:#64748b;border-radius:4px}
+.cb-dsa .cb-hanoi-disks{position:absolute;bottom:9px;left:0;right:0;display:flex;flex-direction:column-reverse;align-items:center;gap:2px}
+.cb-dsa .cb-hanoi-disk{height:20px;min-width:17px;max-width:96%;display:flex;align-items:center;justify-content:center;color:#fff;border-radius:5px;font-size:11px;font-weight:700}
+.cb-dsa .cb-hanoi-disk.moved{outline:2px solid #facc15}
+@media(max-width:680px){.cb-dsa .cb-rec-panels{grid-template-columns:1fr}.cb-dsa .cb-hanoi{gap:4px}.cb-dsa .cb-hanoi-peg{padding:4px}}

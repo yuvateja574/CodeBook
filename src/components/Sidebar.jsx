@@ -90,6 +90,10 @@ const navigationItems = [
     name: "Code Playground",
     icon: Terminal
 },
+    {
+        name: "DSA Visualizer",
+        icon: BarChart3
+    },
 
     {
         name: "Daily Coding Challenges",

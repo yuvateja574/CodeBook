@@ -1,0 +1,15 @@
+.cb-dsa .cb-list-overflow{overflow-x:auto;padding:15px 4px 20px}
+.cb-dsa .cb-list-diagram{display:flex;align-items:center;gap:9px;min-width:max-content}
+.cb-dsa .cb-list-pair{display:flex;align-items:center;gap:9px}
+.cb-dsa .cb-list-node{border:1px solid var(--dsa-accent);background:color-mix(in srgb,var(--dsa-accent) 14%,transparent);border-radius:10px;min-width:112px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.cb-dsa .cb-list-node.active{outline:3px solid #eab308;outline-offset:2px}
+.cb-dsa .cb-list-node strong{font-size:24px}
+.cb-dsa .cb-list-node small,.cb-dsa .cb-list-links{font-size:11px}
+.cb-dsa .cb-list-links{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding-top:5px;border-top:1px solid var(--dsa-border)}
+.cb-dsa .cb-list-arrow{font-size:22px;font-weight:700;color:#818cf8}
+.cb-dsa .cb-list-boundary{font-family:monospace;font-size:13px;opacity:.85}
+.cb-dsa .cb-list-empty{border:1px dashed var(--dsa-border);border-radius:10px;padding:15px}
+.cb-dsa .cb-list-fields{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.cb-dsa .cb-list-fields label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:13px;flex:1;min-width:130px}
+.cb-dsa .cb-list-fields input{width:100%;background:transparent;color:inherit;border:1px solid var(--dsa-border);border-radius:8px;font:inherit;padding:10px}
+.cb-dsa .cb-list-actions{margin-bottom:13px}

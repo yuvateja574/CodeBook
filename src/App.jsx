@@ -34,6 +34,8 @@ const CodePlayground = lazy(() =>
     import("./pages/CodePlayground")
 );
 
+const DSAVisualizer = lazy(() => import("./pages/DSAVisualizer"));
+
 const Notebook = lazy(() => import("./pages/Notebook"));
 
 const MyNotes = lazy(() => import("./pages/MyNotes"));
@@ -766,6 +768,13 @@ export default function App() {
     </Suspense>
 
 )}
+{/* DSA Visualizer */}
+{activePage === "DSA Visualizer" && (
+  <Suspense fallback={<PageLoader title="DSA Visualizer" />}>
+    <DSAVisualizer />
+  </Suspense>
+)}
+
 {/* Code Playground */}
 
 {activePage === "Code Playground" && (
@@ -851,6 +860,7 @@ export default function App() {
         {/* Upcoming Features */}
 
         {![
+          "DSA Visualizer",
           "Dashboard",
           "Library",
           "Subject",
